@@ -1,0 +1,136 @@
+import { useEffect, useRef, useState } from 'react';
+import { api } from '../api.js';
+import { useAuth } from '../context/AuthContext.jsx';
+
+const SUGESTOES = [
+  'Como estão minhas finanças este mês?',
+  'Onde estou gastando demais?',
+  'Se eu economizar R$ 300 por mês, quanto tenho em 1 ano?',
+  'Me ajude a montar um orçamento',
+  'O que você consegue e não consegue fazer?',
+];
+
+export default function Assistente() {
+  const { usuario } = useAuth();
+  const [mensagens, setMensagens] = useState(null);
+  const [texto, setTexto] = useState('');
+  const [respondendo, setRespondendo] = useState(false);
+  const [erro, setErro] = useState('');
+  const fimRef = useRef(null);
+
+  useEffect(() => {
+    api
+      .get('/ai/chat')
+      .then((d) => setMensagens(d.mensagens))
+      .catch((e) => setErro(e.message));
+  }, []);
+
+  useEffect(() => {
+    fimRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [mensagens, respondendo]);
+
+  async function enviar(conteudo) {
+    const msg = (conteudo ?? texto).trim();
+    if (!msg || respondendo) return;
+    setTexto('');
+    setErro('');
+    setMensagens((m) => [...(m || []), { papel: 'usuario', conteudo: msg }]);
+    setRespondendo(true);
+    try {
+      const d = await api.post('/ai/chat', { mensagem: msg });
+      setMensagens((m) => [...m, { papel: 'assistente', conteudo: d.resposta }]);
+    } catch (e) {
+      setErro(e.message);
+      // Remove a mensagem que não foi respondida para o usuário tentar de novo
+      setMensagens((m) => m.slice(0, -1));
+      setTexto(msg);
+    } finally {
+      setRespondendo(false);
+    }
+  }
+
+  async function limpar() {
+    if (!window.confirm('Apagar toda a conversa com o assistente?')) return;
+    await api.delete('/ai/chat').catch(() => {});
+    setMensagens([]);
+  }
+
+  const vazio = mensagens && mensagens.length === 0;
+
+  return (
+    <div>
+      <div className="app-topo">
+        <div>
+          <h1 className="app-h1">✦ Assistente Fin</h1>
+          <div className="dim" style={{ fontSize: 13, marginTop: 3 }}>
+            Sua IA financeira: análises, simulações e dicas com base nos seus dados reais
+          </div>
+        </div>
+        {mensagens?.length > 0 && (
+          <button className="btn btn-fantasma btn-pq" onClick={limpar}>Limpar conversa</button>
+        )}
+      </div>
+
+      <div className="card chat-caixa">
+        <div className="chat-mensagens">
+          {!mensagens ? (
+            <div className="centro-pagina" style={{ minHeight: 120 }}><span className="girando" /></div>
+          ) : (
+            <>
+              {vazio && (
+                <div className="msg msg-ia">
+                  <div className="msg-ia-cabecalho">✦ Fin</div>
+                  Olá, {usuario?.nome?.split(' ')[0]}! 👋 Eu sou o Fin, seu assistente financeiro.
+                  {'\n\n'}Eu analiso suas receitas, despesas e metas para dar dicas personalizadas, fazer
+                  simulações e ajudar no seu planejamento. E sou transparente: te digo o que consigo e o
+                  que não consigo fazer.
+                  {'\n\n'}Como posso ajudar hoje?
+                </div>
+              )}
+              {mensagens.map((m, i) => (
+                <div key={i} className={'msg ' + (m.papel === 'usuario' ? 'msg-usuario' : 'msg-ia')}>
+                  {m.papel === 'assistente' && <div className="msg-ia-cabecalho">✦ Fin</div>}
+                  {m.conteudo}
+                </div>
+              ))}
+              {respondendo && (
+                <div className="msg msg-ia">
+                  <div className="msg-ia-cabecalho">✦ Fin</div>
+                  <div className="digitando"><span /><span /><span /></div>
+                </div>
+              )}
+            </>
+          )}
+          <div ref={fimRef} />
+        </div>
+
+        {erro && <div className="erro-msg" style={{ margin: '0 14px' }}>{erro}</div>}
+
+        {vazio && !respondendo && (
+          <div className="chat-sugestoes">
+            {SUGESTOES.map((s) => (
+              <button key={s} className="chat-sugestao" onClick={() => enviar(s)}>{s}</button>
+            ))}
+          </div>
+        )}
+
+        <form
+          className="chat-entrada"
+          onSubmit={(e) => { e.preventDefault(); enviar(); }}
+        >
+          <input
+            type="text"
+            value={texto}
+            onChange={(e) => setTexto(e.target.value)}
+            placeholder="Pergunte algo sobre as suas finanças..."
+            maxLength={2000}
+            disabled={respondendo}
+          />
+          <button className="btn btn-primario" type="submit" disabled={respondendo || !texto.trim()}>
+            {respondendo ? <span className="girando" /> : 'Enviar'}
+          </button>
+        </form>
+      </div>
+    </div>
+  );
+}

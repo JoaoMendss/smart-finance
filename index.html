@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Smart Finance — Your money, smarter.</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#080a09; --text:#f2f4f3; --mut:#9ba39f; --dim:#6b736f;
+  --em:#2fd583; --card:rgba(255,255,255,.035); --line:rgba(255,255,255,.07);
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:'Instrument Sans',sans-serif;-webkit-font-smoothing:antialiased}
+.disp{font-family:'Space Grotesk',sans-serif}
+.mut{color:var(--mut)} .dim{color:var(--dim)} .em{color:var(--em)}
+.wrap{max-width:1200px;margin:0 auto;padding:0 40px}
+
+/* nav */
+.nav{position:sticky;top:0;z-index:50;backdrop-filter:blur(16px);background:rgba(8,10,9,.72);border-bottom:1px solid rgba(255,255,255,.06)}
+.nav .wrap{height:64px;display:flex;align-items:center;justify-content:space-between}
+.brand{display:flex;align-items:center;gap:10px;font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:16px}
+.logo{width:28px;height:28px;border-radius:8px;background:linear-gradient(135deg,#2fd583,#0e8f57);color:#04120b;font-size:15px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.nlinks{display:flex;gap:24px}
+.nlink{color:var(--mut);text-decoration:none;font-size:14px;transition:color .15s}
+.nlink:hover{color:var(--text)}
+.navbtns{display:flex;align-items:center;gap:12px}
+.btn{display:inline-flex;align-items:center;gap:8px;border-radius:10px;padding:11px 20px;font-size:14px;font-weight:600;text-decoration:none;cursor:pointer;border:none;font-family:'Instrument Sans',sans-serif;transition:transform .15s}
+.btn:hover{transform:translateY(-1px)}
+.btnp{background:var(--em);color:#04120b;box-shadow:0 0 0 1px rgba(47,213,131,.4),0 8px 24px rgba(47,213,131,.18)}
+.btng{background:rgba(255,255,255,.05);color:var(--text);box-shadow:inset 0 0 0 1px rgba(255,255,255,.1)}
+.btnsm{padding:8px 16px;font-size:13px}
+
+/* hero */
+.hero{padding:96px 0 40px;position:relative;overflow:hidden;text-align:center}
+.glow{position:absolute;pointer-events:none;width:800px;height:800px;border-radius:50%;background:radial-gradient(circle,rgba(47,213,131,.13),transparent 62%);top:-320px;left:50%;transform:translateX(-50%)}
+.pill{display:inline-flex;align-items:center;gap:8px;border-radius:99px;padding:6px 14px;font-size:12.5px;font-weight:500;background:rgba(47,213,131,.09);color:var(--em);box-shadow:inset 0 0 0 1px rgba(47,213,131,.25)}
+.h1{font-size:72px;line-height:1.02;letter-spacing:-.03em;font-weight:700;margin:24px 0 0}
+.lede{font-size:19px;line-height:1.6;max-width:560px;margin:24px auto 0}
+.heroctas{display:flex;justify-content:center;gap:12px;margin-top:36px}
+.stats{display:flex;justify-content:center;gap:24px;margin-top:56px}
+.stat{font-size:26px;font-weight:700;letter-spacing:-.02em}
+.statl{font-size:12.5px;margin-top:2px}
+
+/* preview */
+.preview{margin-top:72px;position:relative}
+.deskprev{border-radius:24px;overflow:hidden;box-shadow:inset 0 0 0 1px rgba(255,255,255,.09),0 40px 120px rgba(0,0,0,.6);background:#0c0f0d;display:grid;grid-template-columns:150px 1fr;min-height:380px;text-align:left}
+.dside{border-right:1px solid rgba(255,255,255,.06);padding:18px 12px;font-size:11.5px;color:var(--dim)}
+.dnav{padding:8px 10px;border-radius:8px;margin-bottom:2px}
+.dnav.on{background:rgba(47,213,131,.12);color:var(--em);font-weight:600}
+.dmain{padding:20px}
+.dcards{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.dcard{background:var(--card);box-shadow:inset 0 0 0 1px var(--line);border-radius:12px;padding:14px}
+.dlab{font-size:10.5px;color:var(--dim)}
+.dval{font-family:'Space Grotesk',sans-serif;font-size:19px;font-weight:700;margin-top:5px;letter-spacing:-.02em}
+.dchart{background:var(--card);box-shadow:inset 0 0 0 1px var(--line);border-radius:12px;padding:14px;margin-top:10px}
+.spark{stroke:var(--em);fill:none;stroke-width:2.5;stroke-linecap:round}
+
+.phone{position:absolute;right:32px;bottom:-48px;width:250px;border-radius:36px;background:#0a0d0b;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12),0 30px 80px rgba(0,0,0,.7);padding:12px;z-index:2}
+.pscr{border-radius:26px;background:#0d100e;overflow:hidden;box-shadow:inset 0 0 0 1px rgba(255,255,255,.05);padding:18px 14px 14px;text-align:left}
+.pbal{font-family:'Space Grotesk',sans-serif;font-size:26px;font-weight:700;letter-spacing:-.02em;margin-top:3px}
+.pbar{display:flex;height:8px;border-radius:5px;overflow:hidden;gap:2px;margin:16px 0 6px}
+.plegend{display:flex;gap:8px;font-size:8.5px;color:var(--dim);margin-bottom:12px}
+.mrow{display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:12px;font-size:11px}
+.mrow:hover{background:rgba(255,255,255,.04)}
+.mic{width:26px;height:26px;border-radius:8px;background:rgba(255,255,255,.06);font-size:12px;display:flex;align-items:center;justify-content:center}
+.mname{flex:1;font-weight:500}
+.mamt{font-family:'Space Grotesk',sans-serif;font-weight:600}
+
+/* sections */
+.sec{padding:110px 0}
+.eyebrow{font-size:12.5px;letter-spacing:.14em;font-weight:600;text-transform:uppercase;color:var(--em)}
+.h2{font-size:42px;letter-spacing:-.025em;font-weight:700;margin:14px 0 0;line-height:1.1}
+.sub{font-size:16.5px;line-height:1.65;max-width:520px;margin:16px 0 0}
+.card{background:var(--card);border-radius:20px;box-shadow:inset 0 0 0 1px var(--line)}
+
+/* features */
+.fgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:56px}
+.fcard{padding:28px;transition:background .2s,transform .2s}
+.fcard:hover{background:rgba(47,213,131,.05);transform:translateY(-3px)}
+.fic{width:40px;height:40px;border-radius:12px;background:rgba(47,213,131,.1);box-shadow:inset 0 0 0 1px rgba(47,213,131,.22);font-size:18px;color:var(--em);display:flex;align-items:center;justify-content:center}
+.ft{font-size:16.5px;font-weight:600;margin:18px 0 0}
+.fd{font-size:14px;line-height:1.6;margin:8px 0 0}
+
+/* insights */
+.tabs{display:inline-flex;gap:4px;background:rgba(255,255,255,.04);border-radius:12px;padding:4px;box-shadow:inset 0 0 0 1px var(--line);margin-top:40px}
+.tab{border:none;background:none;color:var(--mut);font-family:'Instrument Sans',sans-serif;font-size:13.5px;font-weight:500;padding:9px 18px;border-radius:9px;cursor:pointer;transition:all .15s}
+.tab.on{background:rgba(47,213,131,.14);color:var(--em);box-shadow:inset 0 0 0 1px rgba(47,213,131,.3)}
+.ipanel{margin-top:24px;padding:36px;display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:center}
+.ititle{font-family:'Space Grotesk',sans-serif;font-weight:600;margin:0;font-size:26px;letter-spacing:-.02em}
+.istats{display:flex;gap:24px;margin-top:28px}
+.bar{fill:rgba(255,255,255,.08)}
+.bar.hi{fill:var(--em)}
+
+/* testimonials */
+.tgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:56px}
+.tcard{padding:28px}
+.stars{color:var(--em);font-size:14px;letter-spacing:2px}
+.quote{font-size:15.5px;line-height:1.65;margin:16px 0 22px}
+.person{display:flex;align-items:center;gap:12px}
+.av{width:38px;height:38px;border-radius:50%;font-size:14px;font-weight:600;color:#04120b;display:flex;align-items:center;justify-content:center}
+.pname{font-size:14px;font-weight:600}
+.prole{font-size:12px;color:var(--dim)}
+
+/* trust */
+.trust{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:48px}
+.tr{padding:26px;text-align:center}
+.tr .fic{margin:0 auto}
+.trt{font-family:'Space Grotesk',sans-serif;font-size:15px;font-weight:600;margin-top:16px}
+.trd{font-size:13px;color:var(--mut);margin-top:6px;line-height:1.55}
+
+/* CTA + footer */
+.cta{border-radius:28px;padding:88px 40px;text-align:center;background:linear-gradient(180deg,rgba(47,213,131,.1),rgba(47,213,131,.02));box-shadow:inset 0 0 0 1px rgba(47,213,131,.2)}
+.foot{border-top:1px solid rgba(255,255,255,.06);padding:36px 0;font-size:13px}
+.foot .wrap{display:flex;align-items:center;justify-content:space-between}
+
+@media(max-width:900px){
+  .h1{font-size:48px}
+  .fgrid,.tgrid{grid-template-columns:1fr}
+  .trust{grid-template-columns:repeat(2,1fr)}
+  .ipanel{grid-template-columns:1fr}
+  .nlinks{display:none}
+  .phone{display:none}
+}
+</style>
+</head>
+<body>
+
+<nav class="nav"><div class="wrap">
+  <div class="brand"><div class="logo">S</div>Smart Finance</div>
+  <div class="nlinks">
+    <a class="nlink" href="#features">Features</a>
+    <a class="nlink" href="#insights">Insights</a>
+    <a class="nlink" href="#security">Security</a>
+    <a class="nlink" href="dashboard.html">Dashboard</a>
+  </div>
+  <div class="navbtns">
+    <a class="btn btng btnsm" href="#">Log in</a>
+    <a class="btn btnp btnsm" href="dashboard.html">Get started</a>
+  </div>
+</div></nav>
+
+<header class="hero">
+  <div class="glow"></div>
+  <div class="wrap" style="position:relative">
+    <span class="pill">● Now with AI-powered insights</span>
+    <h1 class="h1 disp">Your money,<br><span class="em">smarter.</span></h1>
+    <p class="lede mut">All of your income, spending, savings and goals — organized in one beautiful place. Built for people who want control without the spreadsheet.</p>
+    <div class="heroctas">
+      <a class="btn btnp" href="dashboard.html">Open the dashboard →</a>
+      <a class="btn btng" href="#features">See how it works</a>
+    </div>
+    <div class="stats">
+      <div><div class="stat disp">120k+</div><div class="statl dim">active savers</div></div>
+      <div><div class="stat disp">$48M</div><div class="statl dim">saved by users</div></div>
+      <div><div class="stat disp em">4.9★</div><div class="statl dim">app rating</div></div>
+    </div>
+
+    <div class="preview">
+      <div class="deskprev">
+        <div class="dside">
+          <div class="dnav on">Overview</div><div class="dnav">Transactions</div><div class="dnav">Goals</div>
+          <div class="dnav">Subscriptions</div><div class="dnav">Investments</div><div class="dnav">Reports</div>
+        </div>
+        <div class="dmain">
+          <div class="dcards">
+            <div class="dcard"><div class="dlab">Total balance</div><div class="dval em">$12,480.90</div></div>
+            <div class="dcard"><div class="dlab">Income · May</div><div class="dval">+$4,200</div></div>
+            <div class="dcard"><div class="dlab">Expenses · May</div><div class="dval">−$2,318</div></div>
+          </div>
+          <div class="dchart">
+            <div class="dlab" style="margin-bottom:8px">Savings growth</div>
+            <svg viewBox="0 0 350 80" style="width:100%;display:block">
+              <defs><linearGradient id="sg" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#2fd583" stop-opacity=".3"/>
+                <stop offset="100%" stop-color="#2fd583" stop-opacity="0"/>
+              </linearGradient></defs>
+              <path fill="url(#sg)" d="M0,64 C30,58 50,70 80,52 S140,30 170,38 S230,14 260,20 S320,4 350,8 L350,80 L0,80 Z"/>
+              <path class="spark" d="M0,64 C30,58 50,70 80,52 S140,30 170,38 S230,14 260,20 S320,4 350,8"/>
+            </svg>
+          </div>
+        </div>
+      </div>
+      <div class="phone"><div class="pscr">
+        <div class="dlab" style="font-size:10px">Total balance</div>
+        <div class="pbal">$12,480<span class="dim" style="font-size:15px">.90</span></div>
+        <div class="pbar">
+          <div style="width:34%;background:#2fd583"></div>
+          <div style="width:26%;background:rgba(47,213,131,.55)"></div>
+          <div style="width:22%;background:rgba(255,255,255,.25)"></div>
+          <div style="width:18%;background:rgba(255,255,255,.12)"></div>
+        </div>
+        <div class="plegend"><span>Food</span><span>Bills</span><span>Transport</span><span>Fun</span></div>
+        <div class="mrow"><div class="mic">🍜</div><div class="mname">Ramen Bar</div><div class="mamt mut">−$18.40</div></div>
+        <div class="mrow"><div class="mic">🎵</div><div class="mname">Spotify</div><div class="mamt mut">−$10.99</div></div>
+        <div class="mrow"><div class="mic">💼</div><div class="mname">Salary</div><div class="mamt em">+$2,100</div></div>
+      </div></div>
+    </div>
+  </div>
+</header>
+
+<section class="sec" id="features"><div class="wrap">
+  <div class="eyebrow">Everything in one place</div>
+  <h2 class="h2 disp">One app for your entire<br>financial life</h2>
+  <p class="sub mut">Stop juggling banking apps, spreadsheets and mental math. Smart Finance pulls it all together.</p>
+  <div class="fgrid">
+    <div class="card fcard"><div class="fic">◧</div><h3 class="ft disp">Unified dashboard</h3><p class="fd mut">Total balance, monthly income, expenses and savings — one glance, always current.</p></div>
+    <div class="card fcard"><div class="fic">◔</div><h3 class="ft disp">Auto-categorization</h3><p class="fd mut">Food, transport, bills, fun. Every transaction sorted the moment it lands.</p></div>
+    <div class="card fcard"><div class="fic">✦</div><h3 class="ft disp">AI insights</h3><p class="fd mut">Spot spending patterns, catch waste, and get suggestions that actually fit your life.</p></div>
+    <div class="card fcard"><div class="fic">◎</div><h3 class="ft disp">Goals that stick</h3><p class="fd mut">Travel fund, emergency cushion, new car — visual progress that keeps you going.</p></div>
+    <div class="card fcard"><div class="fic">↻</div><h3 class="ft disp">Subscription manager</h3><p class="fd mut">Netflix, Spotify, gym. See every recurring charge and cancel the dead weight.</p></div>
+    <div class="card fcard"><div class="fic">▲</div><h3 class="ft disp">Investments</h3><p class="fd mut">Portfolio overview and performance tracking, right next to your everyday money.</p></div>
+  </div>
+</div></section>
+
+<section class="sec" id="insights" style="padding-top:0"><div class="wrap">
+  <div class="eyebrow">Smart insights</div>
+  <h2 class="h2 disp">AI that actually understands<br>your spending</h2>
+  <div class="tabs" id="itabs"></div>
+  <div class="card ipanel">
+    <div>
+      <div class="pill" style="margin-bottom:18px">✦ <span id="itag"></span></div>
+      <h3 class="ititle" id="ititle"></h3>
+      <p class="sub mut" style="font-size:15px" id="ibody"></p>
+      <div class="istats">
+        <div><div class="stat disp em" id="istat"></div><div class="statl dim" id="istatl"></div></div>
+        <div><div class="stat disp" id="istat2"></div><div class="statl dim" id="istat2l"></div></div>
+      </div>
+    </div>
+    <div><svg id="ichart" viewBox="0 0 350 190" style="width:100%;display:block"></svg></div>
+  </div>
+</div></section>
+
+<section class="sec" style="padding-top:0"><div class="wrap">
+  <div class="eyebrow">Loved by savers</div>
+  <h2 class="h2 disp">Don’t take our word for it</h2>
+  <div class="tgrid">
+    <div class="card tcard"><div class="stars">★★★★★</div><p class="quote mut">“I went from “where did my paycheck go” to saving $400 a month. The AI insights are scary accurate.”</p><div class="person"><div class="av" style="background:#2fd583">MT</div><div><div class="pname">Maya Torres</div><div class="prole">Design student, 21</div></div></div></div>
+    <div class="card tcard"><div class="stars">★★★★★</div><p class="quote mut">“As a freelancer my income is chaos. Smart Finance is the first app that made irregular money feel manageable.”</p><div class="person"><div class="av" style="background:#8ee6bb">DK</div><div><div class="pname">Daniel Kim</div><div class="prole">Freelance developer</div></div></div></div>
+    <div class="card tcard"><div class="stars">★★★★★</div><p class="quote mut">“The subscription manager alone paid for itself. Found $60/month of stuff I forgot I was paying for.”</p><div class="person"><div class="av" style="background:#4fb98a">AB</div><div><div class="pname">Aisha Bello</div><div class="prole">Junior analyst</div></div></div></div>
+  </div>
+</div></section>
+
+<section class="sec" id="security" style="padding-top:0"><div class="wrap">
+  <div class="eyebrow">Security &amp; trust</div>
+  <h2 class="h2 disp">Bank-grade security,<br>zero compromises</h2>
+  <p class="sub mut">Your data is encrypted end-to-end. We never sell it, and we never will.</p>
+  <div class="trust">
+    <div class="card tr"><div class="fic">🔒</div><div class="trt">256-bit encryption</div><div class="trd">Every byte encrypted in transit and at rest.</div></div>
+    <div class="card tr"><div class="fic">◈</div><div class="trt">Read-only access</div><div class="trd">We can see balances — never move your money.</div></div>
+    <div class="card tr"><div class="fic">✓</div><div class="trt">SOC 2 certified</div><div class="trd">Independently audited security controls.</div></div>
+    <div class="card tr"><div class="fic">⊘</div><div class="trt">Never sold</div><div class="trd">Your data is yours. No ads, no brokers, ever.</div></div>
+  </div>
+</div></section>
+
+<section class="sec" style="padding-top:0"><div class="wrap">
+  <div class="cta">
+    <h2 class="h2 disp" style="font-size:48px;margin:0">Start saving smarter today</h2>
+    <p class="lede mut" style="font-size:17px">Free forever for personal use. Set up in under two minutes.</p>
+    <div class="heroctas" style="margin-top:32px">
+      <a class="btn btnp" href="dashboard.html">Create free account</a>
+      <a class="btn btng" href="dashboard.html">View live demo</a>
+    </div>
+  </div>
+</div></section>
+
+<footer class="foot"><div class="wrap">
+  <div class="brand" style="font-size:13px;color:var(--dim);font-family:'Instrument Sans',sans-serif;font-weight:400"><div class="logo" style="width:22px;height:22px;font-size:12px">S</div>© 2026 Smart Finance</div>
+  <div class="nlinks" style="display:flex"><a class="nlink" style="font-size:13px" href="#">Privacy</a><a class="nlink" style="font-size:13px" href="#">Terms</a><a class="nlink" style="font-size:13px" href="#">Contact</a></div>
+</div></footer>
+
+<script>
+// ---- Seção "Smart insights": abas interativas ----
+const INSIGHTS = [
+  { label:'Spending habits', tag:'Weekly pattern detected', title:'Your food delivery doubled this month',
+    body:'You spent $284 on delivery vs. your $140 average. Most orders happen Thursday–Sunday nights. Cooking twice a week would free up ~$120/mo for your Japan trip.',
+    stat:'+103%', statl:'vs. monthly avg', stat2:'$120', stat2l:'potential savings /mo', data:[32,40,38,55,62,88,96] },
+  { label:'Subscriptions', tag:'Unused subscription', title:'3 subscriptions you barely touch',
+    body:'HBO Max hasn’t been opened in 74 days, and your gym visits dropped to twice a month. Cancelling the unused three saves $47 every month — $564 a year.',
+    stat:'$47', statl:'wasted per month', stat2:'$564', stat2l:'saved per year', data:[70,68,72,66,40,28,18] },
+  { label:'Goals', tag:'Ahead of schedule', title:'Emergency fund: done 2 months early',
+    body:'At your current pace of $310/mo you’ll hit your $5,000 emergency fund in October — two months ahead of plan. Want to redirect the surplus to your car fund?',
+    stat:'86%', statl:'goal completed', stat2:'2 mo', stat2l:'ahead of plan', data:[20,30,38,50,58,72,86] },
+];
+const tabsEl = document.getElementById('itabs');
+function renderInsight(i){
+  const a = INSIGHTS[i];
+  document.getElementById('itag').textContent = a.tag;
+  document.getElementById('ititle').textContent = a.title;
+  document.getElementById('ibody').textContent = a.body;
+  document.getElementById('istat').textContent = a.stat;
+  document.getElementById('istatl').textContent = a.statl;
+  document.getElementById('istat2').textContent = a.stat2;
+  document.getElementById('istat2l').textContent = a.stat2l;
+  const svg = document.getElementById('ichart');
+  svg.innerHTML = a.data.map((v,j)=>
+    `<rect class="bar${j>=a.data.length-2?' hi':''}" x="${j*52}" y="${180-v*1.7}" width="36" height="${v*1.7}" rx="7"/>`
+  ).join('');
+  [...tabsEl.children].forEach((b,j)=>b.classList.toggle('on', j===i));
+}
+INSIGHTS.forEach((a,i)=>{
+  const b = document.createElement('button');
+  b.className = 'tab'; b.textContent = a.label;
+  b.onclick = ()=>renderInsight(i);
+  tabsEl.appendChild(b);
+});
+renderInsight(0);
+</script>
+</body>
+</html>

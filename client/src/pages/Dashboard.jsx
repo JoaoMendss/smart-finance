@@ -1,0 +1,196 @@
+import { useEffect, useState, useCallback } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { api } from '../api.js';
+import { useAuth } from '../context/AuthContext.jsx';
+import { moeda, dataCurta, saudacao } from '../utils/formato.js';
+import GraficoBarras from '../components/GraficoBarras.jsx';
+import GraficoRosca from '../components/GraficoRosca.jsx';
+import FormTransacao from '../components/FormTransacao.jsx';
+
+const ICONES_CATEGORIA = {
+  'Alimentação': '🍽️', 'Moradia': '🏠', 'Transporte': '🚗', 'Saúde': '💊',
+  'Educação': '📚', 'Lazer': '🎮', 'Compras': '🛍️', 'Assinaturas': '📺',
+  'Salário': '💼', 'Freelance': '💻', 'Investimentos': '📈', 'Outros': '📌',
+};
+
+function variacao(atual, anterior, invertido = false) {
+  if (!anterior) return null;
+  const pct = ((atual - anterior) / anterior) * 100;
+  const positivo = invertido ? pct <= 0 : pct >= 0;
+  return {
+    texto: `${pct >= 0 ? '↑' : '↓'} ${Math.abs(pct).toFixed(1)}% vs. mês anterior`,
+    classe: positivo ? 'chg-up' : 'chg-down',
+  };
+}
+
+export default function Dashboard() {
+  const { usuario } = useAuth();
+  const navegar = useNavigate();
+  const [resumo, setResumo] = useState(null);
+  const [insights, setInsights] = useState(null);
+  const [insightAtivo, setInsightAtivo] = useState(0);
+  const [modalAberto, setModalAberto] = useState(false);
+  const [erro, setErro] = useState('');
+
+  const carregar = useCallback(() => {
+    api.get('/dashboard').then((d) => setResumo(d.resumo)).catch((e) => setErro(e.message));
+    api.get('/ai/insights').then(setInsights).catch(() => {});
+  }, []);
+
+  useEffect(() => { carregar(); }, [carregar]);
+
+  if (erro) return <div className="vazio" style={{ marginTop: 60 }}><div className="vazio-ic">⚠️</div>{erro}</div>;
+  if (!resumo) return <div className="centro-pagina" style={{ minHeight: '60vh' }}><span className="girando" /></div>;
+
+  const varReceitas = variacao(resumo.receitasMes, resumo.receitasMesAnterior);
+  const varDespesas = variacao(resumo.despesasMes, resumo.despesasMesAnterior, true);
+  const insight = insights?.insights?.[insightAtivo];
+  const mesAtual = new Date().toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
+
+  return (
+    <div>
+      <div className="app-topo">
+        <div>
+          <h1 className="app-h1">{saudacao()}, {usuario?.nome?.split(' ')[0]} 👋</h1>
+          <div className="dim" style={{ fontSize: 13, marginTop: 3 }}>
+            Seu dinheiro num relance · {mesAtual}
+          </div>
+        </div>
+        <button className="btn btn-primario btn-pq" onClick={() => setModalAberto(true)}>+ Nova transação</button>
+      </div>
+
+      <div className="bgrid">
+        <div className="card bcard">
+          <div className="blab">Saldo total</div>
+          <div className={'bval ' + (resumo.saldoTotal >= 0 ? 'em' : 'neg')}>{moeda(resumo.saldoTotal)}</div>
+        </div>
+        <div className="card bcard">
+          <div className="blab">Receitas · {mesAtual.split(' ')[0]}</div>
+          <div className="bval">{moeda(resumo.receitasMes)}</div>
+          {varReceitas && <span className={'chg ' + varReceitas.classe}>{varReceitas.texto}</span>}
+        </div>
+        <div className="card bcard">
+          <div className="blab">Despesas · {mesAtual.split(' ')[0]}</div>
+          <div className="bval">{moeda(resumo.despesasMes)}</div>
+          {varDespesas && <span className={'chg ' + varDespesas.classe}>{varDespesas.texto}</span>}
+        </div>
+        <div className="card bcard">
+          <div className="blab">Economizado · {mesAtual.split(' ')[0]}</div>
+          <div className={'bval ' + (resumo.economizadoMes >= 0 ? '' : 'neg')}>{moeda(resumo.economizadoMes)}</div>
+          {resumo.receitasMes > 0 && (
+            <span className={'chg ' + (resumo.economizadoMes >= 0 ? 'chg-up' : 'chg-down')}>
+              {((resumo.economizadoMes / resumo.receitasMes) * 100).toFixed(0)}% da renda
+            </span>
+          )}
+        </div>
+      </div>
+
+      <div className="mid">
+        <div className="card pad">
+          <div className="chead">
+            <span className="ctitle">Receitas vs. despesas</span>
+            <div className="legendas">
+              <span className="leg"><span className="leg-dot" style={{ background: 'var(--em)' }} />Receitas</span>
+              <span className="leg"><span className="leg-dot" style={{ background: '#d5ded9' }} />Despesas</span>
+            </div>
+          </div>
+          <GraficoBarras meses={resumo.meses} />
+        </div>
+        <div className="card pad">
+          <div className="chead">
+            <span className="ctitle">Gastos por categoria</span>
+            <span className="dim" style={{ fontSize: 12 }}>{mesAtual}</span>
+          </div>
+          <GraficoRosca categorias={resumo.categorias} />
+        </div>
+      </div>
+
+      {insight && (
+        <div className="ia-destaque">
+          <div className="ia-ic">✦</div>
+          <div style={{ flex: 1 }}>
+            <div className="ia-t">
+              {insights.origem === 'ia' ? 'Insight do Fin (IA)' : 'Insight inteligente'} — {insight.titulo}
+            </div>
+            <div className="ia-b">{insight.texto}</div>
+            <div className="ia-btns">
+              <button className="btn btn-primario btn-pq" onClick={() => navegar('/app/assistente')}>
+                {insight.acao || 'Conversar com o Fin'}
+              </button>
+              {insights.insights.length > 1 && (
+                <button
+                  className="btn btn-fantasma btn-pq"
+                  onClick={() => setInsightAtivo((insightAtivo + 1) % insights.insights.length)}
+                >
+                  Próximo insight →
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      <div className="bot">
+        <div className="card pad">
+          <div className="chead" style={{ marginBottom: 8 }}>
+            <span className="ctitle">Transações recentes</span>
+            <Link className="veja-tudo" to="/app/transacoes">Ver todas</Link>
+          </div>
+          {resumo.ultimasTransacoes.length === 0 ? (
+            <div className="vazio">
+              <div className="vazio-ic">🧾</div>
+              Nenhuma transação ainda.<br />Clique em <strong>+ Nova transação</strong> para começar.
+            </div>
+          ) : (
+            resumo.ultimasTransacoes.map((t) => (
+              <div className="trow" key={t.id}>
+                <div className="tic">{ICONES_CATEGORIA[t.categoria] || '📌'}</div>
+                <div className="tbody">
+                  <div className="tname">{t.descricao}</div>
+                  <div className="tcat">{t.categoria} · {dataCurta(t.data)}</div>
+                </div>
+                <div className={'tamt ' + (t.tipo === 'receita' ? 'em' : 'mut')}>
+                  {t.tipo === 'receita' ? '+' : '−'}{moeda(t.valor)}
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+
+        <div className="card pad">
+          <div className="chead" style={{ marginBottom: 18 }}>
+            <span className="ctitle">Metas</span>
+            <Link className="veja-tudo" to="/app/metas">+ Nova meta</Link>
+          </div>
+          {resumo.metas.length === 0 ? (
+            <div className="vazio">
+              <div className="vazio-ic">🎯</div>
+              Nenhuma meta criada.<br />Defina um objetivo e acompanhe o progresso.
+            </div>
+          ) : (
+            resumo.metas.slice(0, 4).map((m) => (
+              <div className="meta-bloco" key={m.id}>
+                <div className="meta-topo">
+                  <span className="meta-nome">{m.icone} {m.nome}</span>
+                  <span className="meta-valores">{moeda(m.valorAtual)} <span className="dim">/ {moeda(m.valorAlvo)}</span></span>
+                </div>
+                <div className="meta-barra"><div className="meta-preenchido" style={{ width: m.progresso + '%' }} /></div>
+                <div className="meta-rodape">
+                  <span className="dim">{m.prazo ? 'Prazo: ' + new Date(m.prazo).toLocaleDateString('pt-BR') : 'Sem prazo definido'}</span>
+                  <span className="em" style={{ fontWeight: 600 }}>{m.progresso}%</span>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+      </div>
+
+      {modalAberto && (
+        <FormTransacao
+          aoFechar={() => setModalAberto(false)}
+          aoSalvar={() => { setModalAberto(false); carregar(); }}
+        />
+      )}
+    </div>
+  );
+}

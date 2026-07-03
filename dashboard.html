@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Smart Finance — Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#080a09; --text:#f2f4f3; --mut:#9ba39f; --dim:#6b736f;
+  --em:#2fd583; --card:rgba(255,255,255,.035); --line:rgba(255,255,255,.07);
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:'Instrument Sans',sans-serif;-webkit-font-smoothing:antialiased}
+.disp{font-family:'Space Grotesk',sans-serif}
+.mut{color:var(--mut)} .dim{color:var(--dim)} .em{color:var(--em)}
+
+.app{display:grid;grid-template-columns:232px 1fr;min-height:100vh}
+
+/* sidebar */
+.side{border-right:1px solid rgba(255,255,255,.06);padding:20px 14px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column}
+.brand{display:flex;align-items:center;gap:10px;padding:4px 8px 20px;font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:15px}
+.logo{width:28px;height:28px;border-radius:8px;background:linear-gradient(135deg,#2fd583,#0e8f57);color:#04120b;font-size:15px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.navcol{display:flex;flex-direction:column;gap:2px}
+.nitem{display:flex;align-items:center;gap:11px;padding:10px 12px;border-radius:10px;font-size:13.5px;color:var(--mut);cursor:pointer;border:none;background:none;font-family:'Instrument Sans',sans-serif;width:100%;text-align:left;text-decoration:none;transition:background .15s,color .15s}
+.nitem:hover{background:rgba(255,255,255,.04);color:var(--text)}
+.nitem.on{background:rgba(47,213,131,.11);color:var(--em);font-weight:600;box-shadow:inset 0 0 0 1px rgba(47,213,131,.2)}
+.nic{width:18px;text-align:center;font-size:14px}
+.upcard{margin-top:auto;padding:16px;border-radius:14px;background:rgba(47,213,131,.07);box-shadow:inset 0 0 0 1px rgba(47,213,131,.18);font-size:12.5px}
+
+/* main */
+.main{padding:28px 32px 48px;min-width:0}
+.top{display:flex;align-items:center;justify-content:space-between}
+.h1{font-family:'Space Grotesk',sans-serif;font-weight:700;margin:0;font-size:23px;letter-spacing:-.02em}
+.topr{display:flex;align-items:center;gap:12px}
+.srch{background:rgba(255,255,255,.04);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08);border-radius:10px;padding:9px 14px;font-size:13px;color:var(--dim);width:220px}
+.bell{width:34px;height:34px;border-radius:10px;background:rgba(255,255,255,.04);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08);font-size:14px;cursor:pointer;position:relative;display:flex;align-items:center;justify-content:center}
+.bdot{position:absolute;top:7px;right:8px;width:7px;height:7px;border-radius:50%;background:var(--em)}
+.avatar{width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,#4fb98a,#2fd583);color:#04120b;font-size:13px;font-weight:600;display:flex;align-items:center;justify-content:center}
+
+.card{background:var(--card);border-radius:16px;box-shadow:inset 0 0 0 1px var(--line)}
+
+/* balance cards */
+.bgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:24px}
+.bcard{padding:20px;min-width:0;transition:transform .15s}
+.bcard:hover{transform:translateY(-2px)}
+.blab{font-size:12px;color:var(--dim)}
+.bval{font-family:'Space Grotesk',sans-serif;font-size:clamp(18px,1.7vw,26px);white-space:nowrap;font-weight:700;letter-spacing:-.02em;margin-top:8px}
+.chg{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:600;border-radius:99px;padding:3px 9px;margin-top:10px}
+.chgup{background:rgba(47,213,131,.12);color:var(--em)}
+
+/* charts row */
+.mid{display:grid;grid-template-columns:1.6fr 1fr;gap:14px;margin-top:14px}
+.pad{padding:22px}
+.chead{display:flex;align-items:center;justify-content:space-between}
+.ctitle{font-family:'Space Grotesk',sans-serif;font-size:14.5px;font-weight:600}
+.cheadr{display:flex;align-items:center;gap:16px}
+.legends{display:flex;gap:12px}
+.leg{display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--mut)}
+.dot{width:8px;height:8px;border-radius:3px}
+.tabs{display:inline-flex;gap:3px;background:rgba(255,255,255,.04);border-radius:9px;padding:3px;box-shadow:inset 0 0 0 1px var(--line)}
+.tab{border:none;background:none;color:var(--mut);font-family:'Instrument Sans',sans-serif;font-size:12px;font-weight:500;padding:6px 12px;border-radius:7px;cursor:pointer;transition:all .15s}
+.tab.on{background:rgba(47,213,131,.14);color:var(--em)}
+.axis{font-size:10px;fill:var(--dim);font-family:'Instrument Sans',sans-serif}
+.catrow{display:flex;align-items:center;justify-content:space-between;padding:7px 2px;font-size:12.5px}
+.catamt{font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:12px}
+
+/* AI insight */
+.ai{margin-top:14px;padding:20px 22px;border-radius:16px;background:linear-gradient(120deg,rgba(47,213,131,.1),rgba(47,213,131,.03));box-shadow:inset 0 0 0 1px rgba(47,213,131,.2);display:flex;gap:16px}
+.aic{width:34px;height:34px;border-radius:10px;background:rgba(47,213,131,.15);color:var(--em);font-size:15px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.ait{font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:14px;color:var(--em)}
+.aib{font-size:13px;color:var(--mut);margin-top:5px;line-height:1.6}
+.aibtns{display:flex;gap:10px;margin-top:14px}
+.aibtn{border:none;border-radius:8px;padding:8px 14px;font-size:12.5px;font-weight:600;cursor:pointer;font-family:'Instrument Sans',sans-serif;background:var(--em);color:#04120b}
+.aibtn2{background:rgba(255,255,255,.06);color:var(--text);box-shadow:inset 0 0 0 1px rgba(255,255,255,.1)}
+
+/* bottom row */
+.bot{display:grid;grid-template-columns:1.6fr 1fr;gap:14px;margin-top:14px}
+.trow{display:flex;align-items:center;gap:12px;padding:11px 10px;border-radius:11px;transition:background .15s}
+.trow:hover{background:rgba(255,255,255,.04)}
+.tic{width:36px;height:36px;border-radius:11px;background:rgba(255,255,255,.05);box-shadow:inset 0 0 0 1px var(--line);font-size:16px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.tbody{flex:1}
+.tname{font-size:13.5px;font-weight:500}
+.tcat{font-size:11.5px;color:var(--dim);margin-top:1px}
+.tamt{font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:13.5px}
+.seeall{font-size:12.5px;color:var(--em);text-decoration:none;font-weight:500}
+
+.goal{margin-bottom:18px}
+.grow{display:flex;align-items:center;justify-content:space-between}
+.gl{font-size:13px;font-weight:500}
+.gr{font-size:12px;font-family:'Space Grotesk',sans-serif;font-weight:600;color:var(--mut)}
+.gbar{height:7px;border-radius:5px;background:rgba(255,255,255,.07);overflow:hidden;margin-top:8px}
+.gfill{height:100%;border-radius:5px;background:linear-gradient(90deg,#0e8f57,#2fd583);transition:width .6s cubic-bezier(.2,.8,.2,1)}
+.gmeta{display:flex;align-items:center;justify-content:space-between;margin-top:6px;font-size:11px}
+.streak{display:flex;align-items:center;justify-content:space-between;margin-top:22px;padding-top:16px;border-top:1px solid rgba(255,255,255,.06);font-size:12px}
+
+@media(max-width:1000px){
+  .app{grid-template-columns:1fr}
+  .side{position:static;height:auto;flex-direction:row;flex-wrap:wrap;align-items:center}
+  .upcard{display:none}
+  .bgrid{grid-template-columns:repeat(2,1fr)}
+  .mid,.bot{grid-template-columns:1fr}
+  .srch{display:none}
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+<aside class="side">
+  <div class="brand"><div class="logo">S</div>Smart Finance</div>
+  <nav class="navcol" id="sidenav"></nav>
+  <div class="upcard">
+    <div style="color:var(--em);font-weight:600">✦ Smart Finance Pro</div>
+    <div class="mut" style="margin:6px 0 12px;line-height:1.5">Unlock AI forecasts and unlimited goals.</div>
+    <button class="aibtn" style="width:100%">Upgrade</button>
+  </div>
+  <a class="nitem" href="index.html" style="margin-top:10px"><span class="nic">←</span>Back to site</a>
+</aside>
+
+<main class="main">
+  <header class="top">
+    <div>
+      <h1 class="h1">Good morning, Alex 👋</h1>
+      <div class="dim" style="font-size:13px;margin-top:3px">Here’s your money at a glance · July 2026</div>
+    </div>
+    <div class="topr">
+      <div class="srch">Search transactions…</div>
+      <div class="bell">◷<span class="bdot"></span></div>
+      <div class="avatar">AR</div>
+    </div>
+  </header>
+
+  <div class="bgrid">
+    <div class="card bcard"><div class="blab">Total balance</div><div class="bval em">$12,480.90</div><span class="chg chgup">↑ 8.2% this month</span></div>
+    <div class="card bcard"><div class="blab">Income · July</div><div class="bval">$4,200.00</div><span class="chg chgup">↑ 4.9% vs. June</span></div>
+    <div class="card bcard"><div class="blab">Expenses · July</div><div class="bval">$2,318.44</div><span class="chg chgup">↓ 12.5% vs. June</span></div>
+    <div class="card bcard"><div class="blab">Saved · July</div><div class="bval">$1,881.56</div><span class="chg chgup">↑ 44.8% of income</span></div>
+  </div>
+
+  <div class="mid">
+    <div class="card pad">
+      <div class="chead">
+        <span class="ctitle">Income vs. expenses</span>
+        <div class="cheadr">
+          <div class="legends">
+            <span class="leg"><span class="dot" style="background:var(--em)"></span>Income</span>
+            <span class="leg"><span class="dot" style="background:rgba(255,255,255,.22)"></span>Expenses</span>
+          </div>
+          <div class="tabs" id="ptabs"></div>
+        </div>
+      </div>
+      <svg id="ichart" viewBox="0 0 620 210" style="width:100%;display:block;margin-top:18px"></svg>
+    </div>
+
+    <div class="card pad">
+      <div class="chead"><span class="ctitle">Spending by category</span><span class="dim" style="font-size:12px">July 2026</span></div>
+      <div style="display:flex;justify-content:center;padding:14px 0 4px">
+        <svg id="donut" viewBox="0 0 180 180" style="width:180px"></svg>
+      </div>
+      <div id="catlist" style="margin-top:6px"></div>
+    </div>
+  </div>
+
+  <div class="ai">
+    <div class="aic">✦</div>
+    <div style="flex:1">
+      <div class="ait">Smart insight</div>
+      <div class="aib" id="aitext"></div>
+      <div class="aibtns">
+        <button class="aibtn" id="aicta"></button>
+        <button class="aibtn aibtn2" onclick="nextInsight()">Next insight →</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="bot">
+    <div class="card pad">
+      <div class="chead" style="margin-bottom:8px"><span class="ctitle">Recent transactions</span><a class="seeall" href="#">See all</a></div>
+      <div id="txns"></div>
+    </div>
+    <div class="card pad">
+      <div class="chead" style="margin-bottom:18px"><span class="ctitle">Goals</span><a class="seeall" href="#">+ New goal</a></div>
+      <div id="goals"></div>
+      <div class="streak"><span class="dim">🔥 12-week saving streak</span><span class="em" style="font-weight:600">+250 pts</span></div>
+    </div>
+  </div>
+</main>
+</div>
+
+<script>
+// ---------- Sidebar ----------
+const NAV = [['◧','Overview'],['⇄','Transactions'],['◎','Goals'],['↻','Subscriptions'],['▲','Investments'],['≣','Reports'],['⚙','Settings']];
+const sidenav = document.getElementById('sidenav');
+NAV.forEach((n,i)=>{
+  const b = document.createElement('button');
+  b.className = 'nitem' + (i===0?' on':'');
+  b.innerHTML = `<span class="nic">${n[0]}</span>${n[1]}`;
+  b.onclick = ()=>{ [...sidenav.children].forEach(x=>x.classList.remove('on')); b.classList.add('on'); };
+  sidenav.appendChild(b);
+});
+
+// ---------- Income vs expenses (Weekly / Monthly) ----------
+const SETS = [
+  { labels:['Mon','Tue','Wed','Thu','Fri','Sat','Sun'], inc:[120,0,480,60,2100,90,0], exp:[64,112,38,205,96,310,178], max:2100 },
+  { labels:['Jan','Feb','Mar','Apr','May','Jun','Jul'], inc:[3800,4100,3950,4400,4200,4600,4200], exp:[2900,3100,2400,2800,2318,2650,1400], max:4600 },
+];
+const ptabs = document.getElementById('ptabs');
+function renderChart(p){
+  const s = SETS[p], W=620, H=210, bw=26, gap=5, step=W/s.labels.length;
+  let out = '';
+  s.labels.forEach((lab,i)=>{
+    const cx = i*step + step/2;
+    const hi = s.inc[i]/s.max*(H-40), he = s.exp[i]/s.max*(H-40);
+    out += `<rect x="${cx-bw-gap/2}" y="${H-24-Math.max(hi,3)}" width="${bw}" height="${Math.max(hi,3)}" rx="5" fill="#2fd583"><title>${lab} income: $${s.inc[i].toLocaleString()}</title></rect>`;
+    out += `<rect x="${cx+gap/2}" y="${H-24-Math.max(he,3)}" width="${bw}" height="${Math.max(he,3)}" rx="5" fill="rgba(255,255,255,.18)"><title>${lab} expenses: $${s.exp[i].toLocaleString()}</title></rect>`;
+    out += `<text class="axis" x="${cx}" y="${H-6}" text-anchor="middle">${lab}</text>`;
+  });
+  document.getElementById('ichart').innerHTML = out;
+  [...ptabs.children].forEach((b,j)=>b.classList.toggle('on', j===p));
+}
+['Weekly','Monthly'].forEach((p,i)=>{
+  const b = document.createElement('button');
+  b.className = 'tab'; b.textContent = p; b.onclick = ()=>renderChart(i);
+  ptabs.appendChild(b);
+});
+renderChart(0);
+
+// ---------- Donut ----------
+const CATS = [
+  { name:'Food & dining', v:742, color:'#2fd583' },
+  { name:'Bills & utilities', v:580, color:'#1fa168' },
+  { name:'Transport', v:396, color:'#8ee6bb' },
+  { name:'Entertainment', v:348, color:'rgba(255,255,255,.3)' },
+  { name:'Shopping', v:252, color:'rgba(255,255,255,.14)' },
+];
+const total = CATS.reduce((a,c)=>a+c.v,0);
+const R = 62, C = 2*Math.PI*R;
+let acc = 0, arcs = '';
+CATS.forEach(c=>{
+  const frac = c.v/total;
+  arcs += `<circle cx="90" cy="90" r="${R}" fill="none" stroke="${c.color}" stroke-width="22" stroke-dasharray="${frac*C-3} ${C-frac*C+3}" stroke-dashoffset="${-acc*C + C/4}"/>`;
+  acc += frac;
+});
+arcs += `<text x="90" y="84" text-anchor="middle" style="fill:#6b736f;font-size:11px;font-family:'Instrument Sans',sans-serif">Total spent</text>`;
+arcs += `<text x="90" y="106" text-anchor="middle" style="fill:#f2f4f3;font-size:21px;font-weight:700;font-family:'Space Grotesk',sans-serif;letter-spacing:-.02em">$${total.toLocaleString()}</text>`;
+document.getElementById('donut').innerHTML = arcs;
+document.getElementById('catlist').innerHTML = CATS.map(c=>
+  `<div class="catrow"><span class="leg" style="font-size:12.5px"><span class="dot" style="background:${c.color}"></span>${c.name}</span><span class="catamt">$${c.v}</span></div>`).join('');
+
+// ---------- AI insights ----------
+const AI = [
+  { text:'Your food delivery spending is up 103% this month ($284 vs. your $140 average). Cooking twice a week would free up about $120/mo — enough to hit your Japan trip goal 6 weeks sooner.', cta:'Adjust food budget' },
+  { text:'HBO Max hasn’t been opened in 74 days and gym visits dropped to twice a month. Cancelling both saves $47/mo — $564 a year straight into your emergency fund.', cta:'Review subscriptions' },
+  { text:'You’re on pace to finish your emergency fund 2 months early. Redirecting the $310/mo surplus in October would fully fund your car down payment by next June.', cta:'Redirect surplus' },
+];
+let aiIdx = 0;
+function showInsight(){ document.getElementById('aitext').textContent = AI[aiIdx].text; document.getElementById('aicta').textContent = AI[aiIdx].cta; }
+function nextInsight(){ aiIdx = (aiIdx+1)%AI.length; showInsight(); }
+showInsight();
+
+// ---------- Transações ----------
+const TXNS = [
+  ['🍜','Ramen Bar Ichiban','Food & dining · Today','−$18.40',''],
+  ['🎵','Spotify Premium','Subscription · Today','−$10.99',''],
+  ['💼','Salary — Nova Studio','Income · Jul 1','+$2,100.00','em'],
+  ['🚇','Metro card top-up','Transport · Jun 30','−$25.00',''],
+  ['⚡','Electricity bill','Bills · Jun 29','−$64.12',''],
+  ['📈','Index fund — auto invest','Investment · Jun 28','−$150.00',''],
+];
+document.getElementById('txns').innerHTML = TXNS.map(t=>
+  `<div class="trow"><div class="tic">${t[0]}</div><div class="tbody"><div class="tname">${t[1]}</div><div class="tcat">${t[2]}</div></div><div class="tamt ${t[4]}">${t[3]}</div></div>`).join('');
+
+// ---------- Metas ----------
+const GOALS = [
+  ['🛫','Japan trip','$2,140','$3,500','61%','On track · Nov 2026'],
+  ['🛟','Emergency fund','$4,300','$5,000','86%','2 months ahead'],
+  ['🚗','Car down payment','$1,850','$8,000','23%','Est. Jun 2027'],
+];
+document.getElementById('goals').innerHTML = GOALS.map(g=>
+  `<div class="goal"><div class="grow"><span class="gl">${g[0]} ${g[1]}</span><span class="gr">${g[2]} <span class="dim">/ ${g[3]}</span></span></div><div class="gbar"><div class="gfill" style="width:${g[4]}"></div></div><div class="gmeta"><span class="dim">${g[5]}</span><span class="em" style="font-weight:600">${g[4]}</span></div></div>`).join('');
+</script>
+</body>
+</html>
