@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import Icone from '../components/Icones.jsx';
+import BotaoTema from '../components/BotaoTema.jsx';
 import '../styles/landing.css';
 
 const INSIGHTS = [
@@ -36,12 +38,12 @@ const INSIGHTS = [
 ];
 
 const RECURSOS = [
-  ['◧', 'Painel unificado', 'Saldo total, receitas, despesas e economia do mês — tudo num relance, sempre atualizado.'],
-  ['◔', 'Categorização inteligente', 'Alimentação, transporte, contas, lazer. Cada transação organizada no lugar certo.'],
-  ['✦', 'Assistente com IA', 'Converse sobre suas finanças, peça simulações e receba dicas que cabem na sua vida real.'],
-  ['◎', 'Metas que funcionam', 'Viagem, reserva de emergência, carro novo — progresso visual que mantém você motivado.'],
-  ['↻', 'Análise de gastos', 'A IA encontra padrões, aponta desperdícios e mostra exatamente onde dá para economizar.'],
-  ['▲', 'Simulações e projeções', '"E se eu economizar R$ 300 por mês?" O assistente projeta o resultado na hora.'],
+  ['painel', 'Painel unificado', 'Saldo total, receitas, despesas e economia do mês — tudo num relance, sempre atualizado.'],
+  ['etiqueta', 'Categorização inteligente', 'Alimentação, transporte, contas, lazer. Cada transação organizada no lugar certo.'],
+  ['faisca', 'Assistente com IA', 'Converse sobre suas finanças, peça simulações e receba dicas que cabem na sua vida real.'],
+  ['alvo', 'Metas que funcionam', 'Viagem, reserva de emergência, carro novo — progresso visual que mantém você motivado.'],
+  ['grafico', 'Análise de gastos', 'A IA encontra padrões, aponta desperdícios e mostra exatamente onde dá para economizar.'],
+  ['poupanca', 'Simulações e projeções', '"E se eu economizar R$ 300 por mês?" O assistente projeta o resultado na hora.'],
 ];
 
 const DEPOIMENTOS = [
@@ -51,10 +53,10 @@ const DEPOIMENTOS = [
 ];
 
 const SEGURANCA = [
-  ['🔒', 'Criptografia forte', 'Sua senha e seus dados protegidos com criptografia em trânsito e em repouso.'],
-  ['◈', 'Seus dados são só seus', 'Nenhuma informação é compartilhada ou vendida. Sem anúncios, sem terceiros.'],
-  ['✦', 'IA transparente', 'O assistente diz claramente o que consegue e o que não consegue fazer.'],
-  ['✓', 'Login com Google', 'Entre com sua conta Google com segurança, sem criar mais uma senha.'],
+  ['escudo', 'Criptografia forte', 'Sua senha e seus dados protegidos com criptografia em trânsito e em repouso.'],
+  ['etiqueta', 'Seus dados são só seus', 'Nenhuma informação é compartilhada ou vendida. Sem anúncios, sem terceiros.'],
+  ['faisca', 'IA transparente', 'O assistente diz claramente o que consegue e o que não consegue fazer.'],
+  ['check', 'Login com Google', 'Entre com sua conta Google com segurança, sem criar mais uma senha.'],
 ];
 
 export default function Landing() {
@@ -72,6 +74,7 @@ export default function Landing() {
             <a className="lp-link" href="#seguranca">Segurança</a>
           </div>
           <div className="lp-navbtns">
+            <BotaoTema />
             <Link className="btn btn-fantasma btn-pq" to="/entrar">Entrar</Link>
             <Link className="btn btn-primario btn-pq" to="/cadastro">Começar agora</Link>
           </div>
@@ -81,7 +84,7 @@ export default function Landing() {
       <header className="lp-hero">
         <div className="lp-glow" />
         <div className="lp-wrap" style={{ position: 'relative' }}>
-          <span className="pill">● Agora com assistente de IA</span>
+          <span className="pill"><Icone nome="faisca" tam={13} /> Agora com assistente de IA</span>
           <h1 className="lp-h1 disp">Seu dinheiro,<br /><span className="em">mais inteligente.</span></h1>
           <p className="lp-lede mut">
             Receitas, gastos, economia e metas — organizados em um só lugar, com uma IA que analisa
@@ -133,13 +136,13 @@ export default function Landing() {
                 <div className="lp-pbar">
                   <div style={{ width: '34%', background: '#0e9f6e' }} />
                   <div style={{ width: '26%', background: 'rgba(14,159,110,.55)' }} />
-                  <div style={{ width: '22%', background: '#c8d4cf' }} />
-                  <div style={{ width: '18%', background: '#e4eae7' }} />
+                  <div style={{ width: '22%', background: 'var(--grafico-neutro)' }} />
+                  <div style={{ width: '18%', background: 'var(--linha)' }} />
                 </div>
                 <div className="lp-plegend"><span>Alimentação</span><span>Contas</span><span>Transporte</span><span>Lazer</span></div>
-                <div className="lp-mrow"><div className="lp-mic">🍜</div><div className="lp-mname">Restaurante Sakura</div><div className="lp-mamt mut">−R$ 48,40</div></div>
-                <div className="lp-mrow"><div className="lp-mic">🎵</div><div className="lp-mname">Streaming de música</div><div className="lp-mamt mut">−R$ 21,90</div></div>
-                <div className="lp-mrow"><div className="lp-mic">💼</div><div className="lp-mname">Salário</div><div className="lp-mamt em">+R$ 2.100</div></div>
+                <div className="lp-mrow"><div className="lp-mic"><Icone nome="alimentacao" tam={12} /></div><div className="lp-mname">Restaurante Sakura</div><div className="lp-mamt mut">−R$ 48,40</div></div>
+                <div className="lp-mrow"><div className="lp-mic"><Icone nome="musica" tam={12} /></div><div className="lp-mname">Streaming de música</div><div className="lp-mamt mut">−R$ 21,90</div></div>
+                <div className="lp-mrow"><div className="lp-mic"><Icone nome="maleta" tam={12} /></div><div className="lp-mname">Salário</div><div className="lp-mamt em">+R$ 2.100</div></div>
               </div>
             </div>
           </div>
@@ -154,7 +157,7 @@ export default function Landing() {
           <div className="lp-fgrid">
             {RECURSOS.map(([icone, titulo, texto]) => (
               <div className="card lp-fcard" key={titulo}>
-                <div className="lp-fic">{icone}</div>
+                <div className="lp-fic"><Icone nome={icone} tam={18} /></div>
                 <h3 className="lp-ft disp">{titulo}</h3>
                 <p className="lp-fd mut">{texto}</p>
               </div>
@@ -176,7 +179,7 @@ export default function Landing() {
           </div>
           <div className="card lp-ipanel">
             <div>
-              <div className="pill" style={{ marginBottom: 18 }}>✦ {insight.tag}</div>
+              <div className="pill" style={{ marginBottom: 18 }}><Icone nome="faisca" tam={13} /> {insight.tag}</div>
               <h3 className="lp-ititle">{insight.titulo}</h3>
               <p className="lp-sub mut" style={{ fontSize: 15 }}>{insight.corpo}</p>
               <div className="lp-istats">
@@ -229,7 +232,7 @@ export default function Landing() {
           <div className="lp-trust">
             {SEGURANCA.map(([icone, titulo, texto]) => (
               <div className="card lp-tr" key={titulo}>
-                <div className="lp-fic">{icone}</div>
+                <div className="lp-fic"><Icone nome={icone} tam={18} /></div>
                 <div className="lp-trt">{titulo}</div>
                 <div className="lp-trd">{texto}</div>
               </div>

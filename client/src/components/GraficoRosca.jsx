@@ -1,6 +1,6 @@
 import { moeda } from '../utils/formato.js';
 
-const CORES = ['#0e9f6e', '#12b981', '#5fd3a9', '#a7e6cd', '#c8d4cf', '#e4eae7'];
+const CORES = ['#0e9f6e', '#12b981', '#5fd3a9', '#a7e6cd', 'var(--grafico-neutro)', 'var(--linha)'];
 
 // Gráfico de rosca de gastos por categoria (SVG puro)
 export default function GraficoRosca({ categorias }) {
@@ -13,7 +13,7 @@ export default function GraficoRosca({ categorias }) {
     <>
       <div style={{ display: 'flex', justifyContent: 'center', padding: '14px 0 4px' }}>
         <svg viewBox="0 0 180 180" style={{ width: 180 }}>
-          {total === 0 && <circle cx="90" cy="90" r={R} fill="none" stroke="#e4eae7" strokeWidth="22" />}
+          {total === 0 && <circle cx="90" cy="90" r={R} fill="none" stroke="var(--linha)" strokeWidth="22" />}
           {categorias.map((c, i) => {
             const fracao = c.valor / total;
             const el = (

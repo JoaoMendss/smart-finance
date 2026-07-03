@@ -1,6 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { api } from '../api.js';
 import { useAuth } from '../context/AuthContext.jsx';
+import Icone from '../components/Icones.jsx';
+
+const CabecalhoFin = () => (
+  <div className="msg-ia-cabecalho"><Icone nome="faisca" tam={12} /> Fin</div>
+);
 
 const SUGESTOES = [
   'Como estão minhas finanças este mês?',
@@ -61,7 +66,9 @@ export default function Assistente() {
     <div>
       <div className="app-topo">
         <div>
-          <h1 className="app-h1">✦ Assistente Fin</h1>
+          <h1 className="app-h1" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <Icone nome="faisca" tam={20} /> Assistente Fin
+          </h1>
           <div className="dim" style={{ fontSize: 13, marginTop: 3 }}>
             Sua IA financeira: análises, simulações e dicas com base nos seus dados reais
           </div>
@@ -79,8 +86,8 @@ export default function Assistente() {
             <>
               {vazio && (
                 <div className="msg msg-ia">
-                  <div className="msg-ia-cabecalho">✦ Fin</div>
-                  Olá, {usuario?.nome?.split(' ')[0]}! 👋 Eu sou o Fin, seu assistente financeiro.
+                  <CabecalhoFin />
+                  Olá, {usuario?.nome?.split(' ')[0]}! Eu sou o Fin, seu assistente financeiro.
                   {'\n\n'}Eu analiso suas receitas, despesas e metas para dar dicas personalizadas, fazer
                   simulações e ajudar no seu planejamento. E sou transparente: te digo o que consigo e o
                   que não consigo fazer.
@@ -89,13 +96,13 @@ export default function Assistente() {
               )}
               {mensagens.map((m, i) => (
                 <div key={i} className={'msg ' + (m.papel === 'usuario' ? 'msg-usuario' : 'msg-ia')}>
-                  {m.papel === 'assistente' && <div className="msg-ia-cabecalho">✦ Fin</div>}
+                  {m.papel === 'assistente' && <CabecalhoFin />}
                   {m.conteudo}
                 </div>
               ))}
               {respondendo && (
                 <div className="msg msg-ia">
-                  <div className="msg-ia-cabecalho">✦ Fin</div>
+                  <CabecalhoFin />
                   <div className="digitando"><span /><span /><span /></div>
                 </div>
               )}

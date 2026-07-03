@@ -1,13 +1,15 @@
 import { NavLink, Outlet, Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import { iniciais } from '../utils/formato.js';
+import Icone from '../components/Icones.jsx';
+import BotaoTema from '../components/BotaoTema.jsx';
 import '../styles/app.css';
 
 const ITENS = [
-  { para: '/app', icone: '◧', rotulo: 'Visão geral', exato: true },
-  { para: '/app/transacoes', icone: '⇄', rotulo: 'Transações' },
-  { para: '/app/metas', icone: '◎', rotulo: 'Metas' },
-  { para: '/app/assistente', icone: '✦', rotulo: 'Assistente IA' },
+  { para: '/app', icone: 'painel', rotulo: 'Visão geral', exato: true },
+  { para: '/app/transacoes', icone: 'transacoes', rotulo: 'Transações' },
+  { para: '/app/metas', icone: 'alvo', rotulo: 'Metas' },
+  { para: '/app/assistente', icone: 'faisca', rotulo: 'Assistente IA' },
 ];
 
 export default function AppLayout() {
@@ -29,13 +31,19 @@ export default function AppLayout() {
               end={item.exato}
               className={({ isActive }) => 'app-nitem' + (isActive ? ' on' : '')}
             >
-              <span className="app-nic">{item.icone}</span>
+              <span className="app-nic"><Icone nome={item.icone} tam={17} /></span>
               {item.rotulo}
             </NavLink>
           ))}
         </nav>
+        <Link to="/" className="app-nitem app-voltar">
+          <span className="app-nic"><Icone nome="voltar" tam={17} /></span>
+          Voltar ao site
+        </Link>
         <div className="app-iacard">
-          <div style={{ color: 'var(--em-escuro)', fontWeight: 600 }}>✦ Assistente Fin</div>
+          <div style={{ color: 'var(--em-escuro)', fontWeight: 600, display: 'flex', alignItems: 'center', gap: 6 }}>
+            <Icone nome="faisca" tam={14} /> Assistente Fin
+          </div>
           <div className="mut" style={{ margin: '6px 0 12px', lineHeight: 1.5 }}>
             Tire dúvidas, peça simulações e dicas sobre o seu dinheiro.
           </div>
@@ -49,6 +57,7 @@ export default function AppLayout() {
         <header className="app-topo" style={{ marginBottom: 4 }}>
           <div />
           <div className="app-topo-dir">
+            <BotaoTema />
             <div className="app-avatar" title={usuario?.nome}>
               {usuario?.avatar ? <img src={usuario.avatar} alt={usuario.nome} referrerPolicy="no-referrer" /> : iniciais(usuario?.nome)}
             </div>

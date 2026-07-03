@@ -7,7 +7,7 @@
   top: 0;
   z-index: 50;
   backdrop-filter: blur(16px);
-  background: rgba(245, 248, 246, 0.8);
+  background: var(--nav-blur);
   border-bottom: 1px solid var(--linha);
 }
 .lp-nav .lp-wrap { height: 64px; display: flex; align-items: center; justify-content: space-between; }
@@ -112,7 +112,7 @@
 .lp-ipanel { margin-top: 24px; padding: 36px; display: grid; grid-template-columns: 1fr 1fr; gap: 40px; align-items: center; }
 .lp-ititle { font-family: var(--fonte-disp); font-weight: 600; margin: 0; font-size: 26px; letter-spacing: -0.02em; }
 .lp-istats { display: flex; gap: 32px; margin-top: 28px; }
-.lp-bar { fill: #e4eae7; }
+.lp-bar { fill: var(--grafico-neutro); }
 .lp-bar.hi { fill: var(--em); }
 
 /* Depoimentos */

@@ -33,6 +33,63 @@ router.get('/categorias', (req, res) => {
   res.json({ categorias: CATEGORIAS });
 });
 
+// GET /api/transactions/exportar — extrato completo em CSV
+router.get('/exportar', async (req, res, next) => {
+  try {
+    const transacoes = await Transaction.find({ usuario: req.usuario._id }).sort({ data: 1 });
+    const linhas = ['data;tipo;categoria;descricao;valor'];
+    for (const t of transacoes) {
+      const valor = (t.tipo === 'despesa' ? -t.valor : t.valor).toFixed(2).replace('.', ',');
+      const descricao = `"${t.descricao.replace(/"/g, '""')}"`;
+      linhas.push([t.data.toISOString().slice(0, 10), t.tipo, t.categoria, descricao, valor].join(';'));
+    }
+    // BOM para o Excel abrir com acentuação correta
+    const csv = '﻿' + linhas.join('\r\n');
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', 'attachment; filename="smart-finance-extrato.csv"');
+    res.send(csv);
+  } catch (err) {
+    next(err);
+  }
+});
+
+// POST /api/transactions/importar — importa extrato { transacoes: [{tipo, descricao, categoria, valor, data}] }
+router.post('/importar', async (req, res, next) => {
+  try {
+    const lista = req.body?.transacoes;
+    if (!Array.isArray(lista) || lista.length === 0) {
+      return res.status(400).json({ erro: 'Envie ao menos uma transação para importar.' });
+    }
+    if (lista.length > 2000) {
+      return res.status(400).json({ erro: 'Máximo de 2000 transações por importação.' });
+    }
+
+    const docs = [];
+    for (const t of lista) {
+      const valor = Number(t.valor);
+      const data = new Date(typeof t.data === 'string' && t.data.length === 10 ? t.data + 'T12:00:00' : t.data);
+      if (!t.descricao || !valor || valor <= 0 || isNaN(data.getTime())) continue;
+      docs.push({
+        usuario: req.usuario._id,
+        tipo: t.tipo === 'receita' ? 'receita' : 'despesa',
+        descricao: String(t.descricao).slice(0, 120),
+        categoria: CATEGORIAS.includes(t.categoria) ? t.categoria : 'Outros',
+        valor,
+        data,
+      });
+    }
+    if (docs.length === 0) {
+      return res.status(400).json({ erro: 'Nenhuma transação válida encontrada no arquivo.' });
+    }
+
+    await Transaction.insertMany(docs);
+    res.status(201).json({ importadas: docs.length, ignoradas: lista.length - docs.length });
+  } catch (err) {
+    err.status = 400;
+    next(err);
+  }
+});
+
 // POST /api/transactions
 router.post('/', async (req, res, next) => {
   try {

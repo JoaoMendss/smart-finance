@@ -10,6 +10,8 @@ O diferencial é o **Fin**, um assistente de inteligência artificial que analis
 - **Transações** — cadastro de receitas e despesas com categoria, filtros por mês/tipo/categoria/busca, edição e exclusão
 - **Metas** — objetivos de economia com ícone, valor alvo, prazo, barra de progresso e aportes ("guardar dinheiro")
 - **Assistente Fin (IA)** — chat em português que analisa seus dados reais, responde perguntas, faz simulações e dá dicas; gera insights automáticos no painel
+- **Importar/exportar extrato** — importe o CSV do seu banco (Nubank, Inter etc.) com categorização automática para a IA analisar os meses anteriores; exporte todas as transações em CSV
+- **Modo escuro** — alternância entre tema claro e escuro em todo o site, com preferência salva
 - **Autenticação** — cadastro/login com e-mail e senha ou com conta Google
 - **Modo sem IA** — se a chave do Gemini não estiver configurada, o sistema continua funcionando com insights baseados em regras (a demonstração nunca quebra)
 

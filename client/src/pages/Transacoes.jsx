@@ -1,13 +1,10 @@
 import { useEffect, useState, useCallback } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { api } from '../api.js';
 import { moeda, dataCompleta, mesAtualISO } from '../utils/formato.js';
 import FormTransacao from '../components/FormTransacao.jsx';
-
-const ICONES_CATEGORIA = {
-  'Alimentação': '🍽️', 'Moradia': '🏠', 'Transporte': '🚗', 'Saúde': '💊',
-  'Educação': '📚', 'Lazer': '🎮', 'Compras': '🛍️', 'Assinaturas': '📺',
-  'Salário': '💼', 'Freelance': '💻', 'Investimentos': '📈', 'Outros': '📌',
-};
+import ImportarExtrato from '../components/ImportarExtrato.jsx';
+import Icone, { ICONE_CATEGORIA } from '../components/Icones.jsx';
 
 export default function Transacoes() {
   const [transacoes, setTransacoes] = useState(null);
@@ -18,6 +15,9 @@ export default function Transacoes() {
   const [busca, setBusca] = useState('');
   const [editando, setEditando] = useState(null); // null | 'nova' | objeto transação
   const [erro, setErro] = useState('');
+  const [aviso, setAviso] = useState('');
+  const [params, setParams] = useSearchParams();
+  const [importando, setImportando] = useState(params.get('importar') === '1');
 
   const carregar = useCallback(() => {
     const params = new URLSearchParams();
@@ -50,6 +50,30 @@ export default function Transacoes() {
     }
   }
 
+  async function exportar() {
+    setErro('');
+    try {
+      const resposta = await fetch('/api/transactions/exportar', {
+        headers: { Authorization: `Bearer ${localStorage.getItem('sf_token')}` },
+      });
+      if (!resposta.ok) throw new Error('Não foi possível exportar o extrato.');
+      const blob = await resposta.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'smart-finance-extrato.csv';
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (e) {
+      setErro(e.message);
+    }
+  }
+
+  function fecharImportacao() {
+    setImportando(false);
+    if (params.get('importar')) setParams({}, { replace: true });
+  }
+
   const totalReceitas = (transacoes || []).filter((t) => t.tipo === 'receita').reduce((a, t) => a + t.valor, 0);
   const totalDespesas = (transacoes || []).filter((t) => t.tipo === 'despesa').reduce((a, t) => a + t.valor, 0);
 
@@ -60,7 +84,15 @@ export default function Transacoes() {
           <h1 className="app-h1">Transações</h1>
           <div className="dim" style={{ fontSize: 13, marginTop: 3 }}>Registre e acompanhe suas receitas e despesas</div>
         </div>
-        <button className="btn btn-primario btn-pq" onClick={() => setEditando('nova')}>+ Nova transação</button>
+        <div className="linha-flex" style={{ flexWrap: 'wrap' }}>
+          <button className="btn btn-fantasma btn-pq" onClick={() => setImportando(true)} title="Importar extrato do banco (CSV)">
+            <Icone nome="subir" tam={14} /> Importar
+          </button>
+          <button className="btn btn-fantasma btn-pq" onClick={exportar} title="Baixar todas as transações em CSV">
+            <Icone nome="baixar" tam={14} /> Exportar
+          </button>
+          <button className="btn btn-primario btn-pq" onClick={() => setEditando('nova')}>+ Nova transação</button>
+        </div>
       </div>
 
       <div className="filtros">
@@ -81,6 +113,7 @@ export default function Transacoes() {
       </div>
 
       {erro && <div className="erro-msg" style={{ marginTop: 16 }}>{erro}</div>}
+      {aviso && <div className="aviso-msg" style={{ marginTop: 16 }}>{aviso}</div>}
 
       <div className="bgrid" style={{ gridTemplateColumns: 'repeat(3, 1fr)', marginTop: 16 }}>
         <div className="card bcard"><div className="blab">Receitas no período</div><div className="bval em">{moeda(totalReceitas)}</div></div>
@@ -93,20 +126,20 @@ export default function Transacoes() {
           <div className="centro-pagina" style={{ minHeight: 160 }}><span className="girando" /></div>
         ) : transacoes.length === 0 ? (
           <div className="vazio">
-            <div className="vazio-ic">🧾</div>
+            <div className="vazio-ic"><Icone nome="recibo" tam={34} /></div>
             Nenhuma transação encontrada com esses filtros.
           </div>
         ) : (
           transacoes.map((t) => (
             <div className="trow" key={t._id}>
-              <div className="tic">{ICONES_CATEGORIA[t.categoria] || '📌'}</div>
+              <div className="tic"><Icone nome={ICONE_CATEGORIA[t.categoria] || 'etiqueta'} tam={16} /></div>
               <div className="tbody">
                 <div className="tname">{t.descricao}</div>
                 <div className="tcat">{t.categoria} · {dataCompleta(t.data)}</div>
               </div>
               <div className="trans-acoes">
-                <button className="btn-icone" title="Editar" onClick={() => setEditando(t)}>✎</button>
-                <button className="btn-icone" title="Excluir" onClick={() => excluir(t)}>🗑</button>
+                <button className="btn-icone" title="Editar" onClick={() => setEditando(t)}><Icone nome="editar" tam={14} /></button>
+                <button className="btn-icone" title="Excluir" onClick={() => excluir(t)}><Icone nome="excluir" tam={14} /></button>
               </div>
               <div className={'tamt ' + (t.tipo === 'receita' ? 'em' : 'mut')}>
                 {t.tipo === 'receita' ? '+' : '−'}{moeda(t.valor)}
@@ -121,6 +154,18 @@ export default function Transacoes() {
           transacao={editando === 'nova' ? null : editando}
           aoFechar={() => setEditando(null)}
           aoSalvar={() => { setEditando(null); carregar(); }}
+        />
+      )}
+
+      {importando && (
+        <ImportarExtrato
+          aoFechar={fecharImportacao}
+          aoImportar={(qtd) => {
+            fecharImportacao();
+            setAviso(`${qtd} transações importadas com sucesso. A IA já considera esses dados nas análises.`);
+            setTimeout(() => setAviso(''), 6000);
+            carregar();
+          }}
         />
       )}
     </div>

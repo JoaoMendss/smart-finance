@@ -2,13 +2,12 @@ import { useEffect, useState, useCallback } from 'react';
 import { api } from '../api.js';
 import { moeda } from '../utils/formato.js';
 import Modal from '../components/Modal.jsx';
-
-const EMOJIS = ['🎯', '🛫', '🏠', '🚗', '🛟', '🎓', '💻', '💍', '🏖️', '🐾', '🎸', '💰'];
+import Icone, { ICONES_META, iconeMeta } from '../components/Icones.jsx';
 
 function FormMeta({ meta, aoFechar, aoSalvar }) {
   const editando = Boolean(meta);
   const [nome, setNome] = useState(meta?.nome || '');
-  const [icone, setIcone] = useState(meta?.icone || '🎯');
+  const [icone, setIcone] = useState(meta ? iconeMeta(meta.icone) : 'alvo');
   const [valorAlvo, setValorAlvo] = useState(meta ? String(meta.valorAlvo) : '');
   const [valorAtual, setValorAtual] = useState('');
   const [prazo, setPrazo] = useState(meta?.prazo ? new Date(meta.prazo).toISOString().slice(0, 10) : '');
@@ -49,9 +48,14 @@ function FormMeta({ meta, aoFechar, aoSalvar }) {
         <div className="campo">
           <label>Ícone</label>
           <div className="seletor-emoji">
-            {EMOJIS.map((e) => (
-              <button key={e} type="button" className={'emoji-opcao' + (icone === e ? ' on' : '')} onClick={() => setIcone(e)}>
-                {e}
+            {ICONES_META.map((nomeIcone) => (
+              <button
+                key={nomeIcone}
+                type="button"
+                className={'emoji-opcao' + (icone === nomeIcone ? ' on' : '')}
+                onClick={() => setIcone(nomeIcone)}
+              >
+                <Icone nome={nomeIcone} tam={17} />
               </button>
             ))}
           </div>
@@ -71,7 +75,7 @@ function FormMeta({ meta, aoFechar, aoSalvar }) {
               <input id="meta-atual" type="text" inputMode="decimal" value={valorAtual} onChange={(e) => setValorAtual(e.target.value)} placeholder="0,00" />
             </div>
           )}
-          <div className="campo">
+          <div className="campo" style={editando ? undefined : { gridColumn: '1 / -1' }}>
             <label htmlFor="meta-prazo">Prazo (opcional)</label>
             <input id="meta-prazo" type="date" value={prazo} onChange={(e) => setPrazo(e.target.value)} />
           </div>
@@ -110,7 +114,7 @@ function ModalAporte({ meta, aoFechar, aoSalvar }) {
   }
 
   return (
-    <Modal titulo={`Guardar dinheiro — ${meta.icone} ${meta.nome}`} aoFechar={aoFechar}>
+    <Modal titulo={`Guardar dinheiro — ${meta.nome}`} aoFechar={aoFechar}>
       {erro && <div className="erro-msg">{erro}</div>}
       <p className="mut" style={{ fontSize: 13.5, marginTop: 0 }}>
         Faltam <strong>{moeda(Math.max(0, meta.valorAlvo - meta.valorAtual))}</strong> para completar esta meta.
@@ -168,7 +172,7 @@ export default function Metas() {
         <div className="centro-pagina" style={{ minHeight: '40vh' }}><span className="girando" /></div>
       ) : metas.length === 0 ? (
         <div className="card vazio" style={{ marginTop: 20 }}>
-          <div className="vazio-ic">🎯</div>
+          <div className="vazio-ic"><Icone nome="alvo" tam={34} /></div>
           Você ainda não tem metas.<br />
           Que tal começar com uma reserva de emergência de 3 a 6 meses de despesas?
         </div>
@@ -180,12 +184,15 @@ export default function Metas() {
             return (
               <div className="card meta-card" key={m._id}>
                 <div className="linha-flex">
-                  <div className="meta-icone-grande">{m.icone}</div>
+                  <div className="meta-icone-grande"><Icone nome={iconeMeta(m.icone)} tam={20} /></div>
                   <div className="espaco" />
-                  <button className="btn-icone" title="Editar" onClick={() => setModal({ tipo: 'editar', meta: m })}>✎</button>
-                  <button className="btn-icone" title="Excluir" onClick={() => excluir(m)}>🗑</button>
+                  <button className="btn-icone" title="Editar" onClick={() => setModal({ tipo: 'editar', meta: m })}><Icone nome="editar" tam={14} /></button>
+                  <button className="btn-icone" title="Excluir" onClick={() => excluir(m)}><Icone nome="excluir" tam={14} /></button>
                 </div>
-                <div className="meta-card-nome">{m.nome} {concluida && '✅'}</div>
+                <div className="meta-card-nome" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                  {m.nome}
+                  {concluida && <span className="em" title="Meta concluída"><Icone nome="check" tam={16} /></span>}
+                </div>
                 <div className="meta-valores" style={{ marginTop: 4 }}>
                   {moeda(m.valorAtual)} <span className="dim">/ {moeda(m.valorAlvo)}</span>
                 </div>

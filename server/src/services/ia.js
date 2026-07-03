@@ -36,6 +36,7 @@ REGRAS DE RESPOSTA:
 - Baseie análises SEMPRE nos dados reais do usuário abaixo. Não invente valores.
 - Se não houver dados suficientes, diga isso e sugira que o usuário registre suas transações.
 - Respostas curtas e úteis (no máximo ~200 palavras), com listas quando ajudar na leitura.
+- NÃO use emojis nas respostas. Escreva apenas texto.
 
 DADOS FINANCEIROS ATUAIS DO USUÁRIO:
 ${contextoFinanceiro}
@@ -47,7 +48,7 @@ Data de hoje: ${new Date().toLocaleDateString('pt-BR', { day: 'numeric', month: 
 export async function conversar(resumo, nomeUsuario, historico, mensagem) {
   const ai = clienteGemini();
   if (!ai) {
-    return 'Olá! Eu sou o Fin, o assistente do Smart Finance. 🤖\n\nAinda não fui ativado neste servidor: falta configurar a chave da IA (GEMINI_API_KEY no arquivo .env do servidor). Peça ao administrador para criar uma chave gratuita em https://aistudio.google.com e adicioná-la lá. Enquanto isso, você já pode registrar transações e metas normalmente!';
+    return 'Olá! Eu sou o Fin, o assistente do Smart Finance.\n\nAinda não fui ativado neste servidor: falta configurar a chave da IA (GEMINI_API_KEY no arquivo .env do servidor). Peça ao administrador para criar uma chave gratuita em https://aistudio.google.com e adicioná-la lá. Enquanto isso, você já pode registrar transações e metas normalmente!';
   }
 
   const contents = historico.slice(-20).map((m) => ({
@@ -88,6 +89,7 @@ Responda SOMENTE com JSON válido, no formato:
 - "texto": 1 a 2 frases com números reais dos dados (valores em R$).
 - "acao": rótulo curto de botão (2 a 4 palavras).
 Não invente valores que não estejam nos dados.
+Não use emojis.
 
 DADOS:
 ${resumoParaTexto(resumo, nomeUsuario)}`,

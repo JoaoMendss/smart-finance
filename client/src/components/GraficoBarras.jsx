@@ -14,10 +14,10 @@ export default function GraficoBarras({ meses }) {
         const hd = (m.despesas / maximo) * (H - 40);
         return (
           <g key={i}>
-            <rect x={cx - bw - gap / 2} y={H - 24 - Math.max(hr, 3)} width={bw} height={Math.max(hr, 3)} rx="5" fill="#0e9f6e">
+            <rect x={cx - bw - gap / 2} y={H - 24 - Math.max(hr, 3)} width={bw} height={Math.max(hr, 3)} rx="5" fill="var(--em)">
               <title>{`${m.rotulo} — receitas: ${moeda(m.receitas)}`}</title>
             </rect>
-            <rect x={cx + gap / 2} y={H - 24 - Math.max(hd, 3)} width={bw} height={Math.max(hd, 3)} rx="5" fill="#d5ded9">
+            <rect x={cx + gap / 2} y={H - 24 - Math.max(hd, 3)} width={bw} height={Math.max(hd, 3)} rx="5" fill="var(--grafico-neutro)">
               <title>{`${m.rotulo} — despesas: ${moeda(m.despesas)}`}</title>
             </rect>
             <text className="eixo" x={cx} y={H - 6} textAnchor="middle">{m.rotulo}</text>

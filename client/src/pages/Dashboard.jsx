@@ -6,12 +6,7 @@ import { moeda, dataCurta, saudacao } from '../utils/formato.js';
 import GraficoBarras from '../components/GraficoBarras.jsx';
 import GraficoRosca from '../components/GraficoRosca.jsx';
 import FormTransacao from '../components/FormTransacao.jsx';
-
-const ICONES_CATEGORIA = {
-  'Alimentação': '🍽️', 'Moradia': '🏠', 'Transporte': '🚗', 'Saúde': '💊',
-  'Educação': '📚', 'Lazer': '🎮', 'Compras': '🛍️', 'Assinaturas': '📺',
-  'Salário': '💼', 'Freelance': '💻', 'Investimentos': '📈', 'Outros': '📌',
-};
+import Icone, { ICONE_CATEGORIA, iconeMeta } from '../components/Icones.jsx';
 
 function variacao(atual, anterior, invertido = false) {
   if (!anterior) return null;
@@ -34,12 +29,19 @@ export default function Dashboard() {
 
   const carregar = useCallback(() => {
     api.get('/dashboard').then((d) => setResumo(d.resumo)).catch((e) => setErro(e.message));
-    api.get('/ai/insights').then(setInsights).catch(() => {});
+    api.get('/ai/insights').then((d) => { setInsights(d); setInsightAtivo(0); }).catch(() => {});
   }, []);
 
   useEffect(() => { carregar(); }, [carregar]);
 
-  if (erro) return <div className="vazio" style={{ marginTop: 60 }}><div className="vazio-ic">⚠️</div>{erro}</div>;
+  if (erro) {
+    return (
+      <div className="vazio" style={{ marginTop: 60 }}>
+        <div className="vazio-ic"><Icone nome="alerta" tam={34} /></div>
+        {erro}
+      </div>
+    );
+  }
   if (!resumo) return <div className="centro-pagina" style={{ minHeight: '60vh' }}><span className="girando" /></div>;
 
   const varReceitas = variacao(resumo.receitasMes, resumo.receitasMesAnterior);
@@ -51,7 +53,7 @@ export default function Dashboard() {
     <div>
       <div className="app-topo">
         <div>
-          <h1 className="app-h1">{saudacao()}, {usuario?.nome?.split(' ')[0]} 👋</h1>
+          <h1 className="app-h1">{saudacao()}, {usuario?.nome?.split(' ')[0]}</h1>
           <div className="dim" style={{ fontSize: 13, marginTop: 3 }}>
             Seu dinheiro num relance · {mesAtual}
           </div>
@@ -91,7 +93,7 @@ export default function Dashboard() {
             <span className="ctitle">Receitas vs. despesas</span>
             <div className="legendas">
               <span className="leg"><span className="leg-dot" style={{ background: 'var(--em)' }} />Receitas</span>
-              <span className="leg"><span className="leg-dot" style={{ background: '#d5ded9' }} />Despesas</span>
+              <span className="leg"><span className="leg-dot" style={{ background: 'var(--grafico-neutro)' }} />Despesas</span>
             </div>
           </div>
           <GraficoBarras meses={resumo.meses} />
@@ -107,7 +109,7 @@ export default function Dashboard() {
 
       {insight && (
         <div className="ia-destaque">
-          <div className="ia-ic">✦</div>
+          <div className="ia-ic"><Icone nome="faisca" tam={16} /></div>
           <div style={{ flex: 1 }}>
             <div className="ia-t">
               {insights.origem === 'ia' ? 'Insight do Fin (IA)' : 'Insight inteligente'} — {insight.titulo}
@@ -138,13 +140,18 @@ export default function Dashboard() {
           </div>
           {resumo.ultimasTransacoes.length === 0 ? (
             <div className="vazio">
-              <div className="vazio-ic">🧾</div>
-              Nenhuma transação ainda.<br />Clique em <strong>+ Nova transação</strong> para começar.
+              <div className="vazio-ic"><Icone nome="recibo" tam={34} /></div>
+              Nenhuma transação ainda.<br />
+              Clique em <strong>+ Nova transação</strong> ou{' '}
+              <Link to="/app/transacoes?importar=1" className="em" style={{ fontWeight: 600 }}>
+                importe o extrato do seu banco
+              </Link>{' '}
+              para a IA analisar os meses anteriores.
             </div>
           ) : (
             resumo.ultimasTransacoes.map((t) => (
               <div className="trow" key={t.id}>
-                <div className="tic">{ICONES_CATEGORIA[t.categoria] || '📌'}</div>
+                <div className="tic"><Icone nome={ICONE_CATEGORIA[t.categoria] || 'etiqueta'} tam={16} /></div>
                 <div className="tbody">
                   <div className="tname">{t.descricao}</div>
                   <div className="tcat">{t.categoria} · {dataCurta(t.data)}</div>
@@ -164,14 +171,16 @@ export default function Dashboard() {
           </div>
           {resumo.metas.length === 0 ? (
             <div className="vazio">
-              <div className="vazio-ic">🎯</div>
+              <div className="vazio-ic"><Icone nome="alvo" tam={34} /></div>
               Nenhuma meta criada.<br />Defina um objetivo e acompanhe o progresso.
             </div>
           ) : (
             resumo.metas.slice(0, 4).map((m) => (
               <div className="meta-bloco" key={m.id}>
                 <div className="meta-topo">
-                  <span className="meta-nome">{m.icone} {m.nome}</span>
+                  <span className="meta-nome" style={{ display: 'inline-flex', alignItems: 'center', gap: 7 }}>
+                    <Icone nome={iconeMeta(m.icone)} tam={14} /> {m.nome}
+                  </span>
                   <span className="meta-valores">{moeda(m.valorAtual)} <span className="dim">/ {moeda(m.valorAlvo)}</span></span>
                 </div>
                 <div className="meta-barra"><div className="meta-preenchido" style={{ width: m.progresso + '%' }} /></div>

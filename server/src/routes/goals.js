@@ -22,7 +22,7 @@ router.post('/', async (req, res, next) => {
     const meta = await Goal.create({
       usuario: req.usuario._id,
       nome,
-      icone: icone || '🎯',
+      icone: icone || 'alvo',
       valorAlvo: Number(valorAlvo),
       valorAtual: Number(valorAtual) || 0,
       prazo: prazo ? new Date(prazo + 'T12:00:00') : undefined,
