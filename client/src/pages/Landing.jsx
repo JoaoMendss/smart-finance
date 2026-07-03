@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext.jsx';
+import { iniciais } from '../utils/formato.js';
 import Icone from '../components/Icones.jsx';
 import BotaoTema from '../components/BotaoTema.jsx';
 import '../styles/landing.css';
@@ -60,6 +62,7 @@ const SEGURANCA = [
 ];
 
 export default function Landing() {
+  const { usuario } = useAuth();
   const [aba, setAba] = useState(0);
   const insight = INSIGHTS[aba];
 
@@ -75,8 +78,21 @@ export default function Landing() {
           </div>
           <div className="lp-navbtns">
             <BotaoTema />
-            <Link className="btn btn-fantasma btn-pq" to="/entrar">Entrar</Link>
-            <Link className="btn btn-primario btn-pq" to="/cadastro">Começar agora</Link>
+            {usuario ? (
+              <>
+                <div className="lp-nav-avatar" title={usuario.nome}>
+                  {usuario.avatar
+                    ? <img src={usuario.avatar} alt={usuario.nome} referrerPolicy="no-referrer" />
+                    : iniciais(usuario.nome)}
+                </div>
+                <Link className="btn btn-primario btn-pq" to="/app">Meu painel</Link>
+              </>
+            ) : (
+              <>
+                <Link className="btn btn-fantasma btn-pq" to="/entrar">Entrar</Link>
+                <Link className="btn btn-primario btn-pq" to="/cadastro">Começar agora</Link>
+              </>
+            )}
           </div>
         </div>
       </nav>
@@ -84,7 +100,6 @@ export default function Landing() {
       <header className="lp-hero">
         <div className="lp-glow" />
         <div className="lp-wrap" style={{ position: 'relative' }}>
-          <span className="pill"><Icone nome="faisca" tam={13} /> Agora com assistente de IA</span>
           <h1 className="lp-h1 disp">Seu dinheiro,<br /><span className="em">mais inteligente.</span></h1>
           <p className="lp-lede mut">
             Receitas, gastos, economia e metas — organizados em um só lugar, com uma IA que analisa
