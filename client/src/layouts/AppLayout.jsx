@@ -36,10 +36,10 @@ export default function AppLayout() {
             </NavLink>
           ))}
         </nav>
-        <Link to="/" className="app-nitem app-voltar">
-          <span className="app-nic"><Icone nome="voltar" tam={17} /></span>
-          Voltar ao site
-        </Link>
+        <button className="app-nitem app-voltar" onClick={sair}>
+          <span className="app-nic"><Icone nome="sair" tam={17} /></span>
+          Sair
+        </button>
         <div className="app-iacard">
           <div style={{ color: 'var(--em-escuro)', fontWeight: 600, display: 'flex', alignItems: 'center', gap: 6 }}>
             <Icone nome="faisca" tam={14} /> Assistente Fin
@@ -61,7 +61,9 @@ export default function AppLayout() {
             <div className="app-avatar" title={usuario?.nome}>
               {usuario?.avatar ? <img src={usuario.avatar} alt={usuario.nome} referrerPolicy="no-referrer" /> : iniciais(usuario?.nome)}
             </div>
-            <button className="app-sair" onClick={sair}>Sair</button>
+            <Link className="app-sair" to="/" style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+              <Icone nome="voltar" tam={13} /> Voltar ao site
+            </Link>
           </div>
         </header>
         <Outlet />
