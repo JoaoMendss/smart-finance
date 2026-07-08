@@ -7,12 +7,17 @@ O diferencial é o **Fin**, um assistente de inteligência artificial que analis
 ## ✨ Funcionalidades
 
 - **Painel (dashboard)** — saldo total, receitas/despesas do mês, valor economizado, gráfico de barras dos últimos 6 meses, gráfico de rosca por categoria e insight de IA em destaque
+- **Orçamentos por categoria** — defina um limite mensal de gasto por categoria e acompanhe barras de progresso que mudam de cor conforme o limite se aproxima (o Fin também considera os limites nas análises)
 - **Transações** — cadastro de receitas e despesas com categoria, filtros por mês/tipo/categoria/busca, edição e exclusão
+- **Transações recorrentes** — marque contas fixas (aluguel, assinaturas, salário) para serem lançadas automaticamente todo mês
 - **Metas** — objetivos de economia com ícone, valor alvo, prazo, barra de progresso e aportes ("guardar dinheiro")
 - **Assistente Fin (IA)** — chat em português que analisa seus dados reais, responde perguntas, faz simulações e dá dicas; gera insights automáticos no painel
+- **Relatório mensal** — texto gerado pela IA com visão geral do mês, maiores gastos, situação dos orçamentos, metas e recomendações práticas
 - **Importar/exportar extrato** — importe o CSV do seu banco (Nubank, Inter etc.) com categorização automática para a IA analisar os meses anteriores; exporte todas as transações em CSV
 - **Modo escuro** — alternância entre tema claro e escuro em todo o site, com preferência salva
+- **Responsivo** — no celular, a navegação vira uma barra inferior estilo aplicativo
 - **Autenticação** — cadastro/login com e-mail e senha ou com conta Google
+- **Perfil e privacidade (LGPD)** — edite seu nome, troque ou defina senha e exclua a conta com todos os dados de forma permanente, em conformidade com a Lei Geral de Proteção de Dados
 - **Modo sem IA** — se a chave do Gemini não estiver configurada, o sistema continua funcionando com insights baseados em regras (a demonstração nunca quebra)
 
 ## 🛠 Tecnologias
@@ -31,16 +36,16 @@ O diferencial é o **Fin**, um assistente de inteligência artificial que analis
 smart-finance/
 ├── client/          # Front-end React (Vite)
 │   └── src/
-│       ├── pages/       # Landing, Autenticação, Dashboard, Transações, Metas, Assistente
+│       ├── pages/       # Landing, Autenticação, Dashboard, Transações, Metas, Assistente, Perfil
 │       ├── components/  # Modal, formulários, gráficos SVG, botão Google
 │       ├── layouts/     # Layout do app com sidebar
 │       ├── context/     # Contexto de autenticação
 │       └── styles/      # CSS puro (global, landing, auth, app)
 └── server/          # API Node.js/Express
     └── src/
-        ├── models/      # User, Transaction, Goal, Chat
-        ├── routes/      # auth, transactions, goals, dashboard, ai
-        ├── services/    # resumo financeiro e integração com a IA
+        ├── models/      # User, Transaction, Goal, Budget, Chat
+        ├── routes/      # auth, transactions, goals, budgets, dashboard, ai, perfil
+        ├── services/    # resumo financeiro, recorrências e integração com a IA
         └── middleware/  # autenticação JWT
 ```
 
