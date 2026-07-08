@@ -8,7 +8,9 @@ export async function autenticar(req, res, next) {
 
   try {
     const payload = jwt.verify(token, process.env.JWT_SECRET);
-    const usuario = await User.findById(payload.id).select('-senhaHash');
+    // Mantém o senhaHash no documento para rotas que validam a senha (perfil);
+    // ele nunca é enviado ao cliente — as respostas usam usuarioPublico()
+    const usuario = await User.findById(payload.id);
     if (!usuario) return res.status(401).json({ erro: 'Usuário não encontrado' });
     req.usuario = usuario;
     next();

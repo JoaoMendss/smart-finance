@@ -7,6 +7,7 @@ import Dashboard from './pages/Dashboard.jsx';
 import Transacoes from './pages/Transacoes.jsx';
 import Metas from './pages/Metas.jsx';
 import Assistente from './pages/Assistente.jsx';
+import Perfil from './pages/Perfil.jsx';
 
 function RotaProtegida({ children }) {
   const { usuario, carregando } = useAuth();
@@ -36,6 +37,7 @@ export default function App() {
         <Route path="transacoes" element={<Transacoes />} />
         <Route path="metas" element={<Metas />} />
         <Route path="assistente" element={<Assistente />} />
+        <Route path="perfil" element={<Perfil />} />
       </Route>
 
       <Route path="*" element={<Navigate to="/" replace />} />

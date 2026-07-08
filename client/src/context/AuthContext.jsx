@@ -31,8 +31,13 @@ export function AuthProvider({ children }) {
     setUsuario(null);
   }
 
+  // Atualiza dados do usuário no contexto (ex.: após editar o perfil)
+  function atualizarUsuario(dados) {
+    setUsuario((atual) => ({ ...atual, ...dados }));
+  }
+
   return (
-    <AuthContext.Provider value={{ usuario, carregando, entrar, sair }}>
+    <AuthContext.Provider value={{ usuario, carregando, entrar, sair, atualizarUsuario }}>
       {children}
     </AuthContext.Provider>
   );

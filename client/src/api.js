@@ -28,5 +28,6 @@ export const api = {
   get: (caminho) => requisicao(caminho),
   post: (caminho, corpo) => requisicao(caminho, { method: 'POST', body: JSON.stringify(corpo) }),
   put: (caminho, corpo) => requisicao(caminho, { method: 'PUT', body: JSON.stringify(corpo) }),
-  delete: (caminho) => requisicao(caminho, { method: 'DELETE' }),
+  delete: (caminho, corpo) =>
+    requisicao(caminho, { method: 'DELETE', body: corpo ? JSON.stringify(corpo) : undefined }),
 };

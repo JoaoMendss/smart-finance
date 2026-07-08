@@ -10,6 +10,7 @@ const ITENS = [
   { para: '/app/transacoes', icone: 'transacoes', rotulo: 'Transações' },
   { para: '/app/metas', icone: 'alvo', rotulo: 'Metas' },
   { para: '/app/assistente', icone: 'faisca', rotulo: 'Assistente IA' },
+  { para: '/app/perfil', icone: 'usuario', rotulo: 'Perfil' },
 ];
 
 export default function AppLayout() {
@@ -58,9 +59,9 @@ export default function AppLayout() {
           <div />
           <div className="app-topo-dir">
             <BotaoTema />
-            <div className="app-avatar" title={usuario?.nome}>
+            <Link className="app-avatar" to="/app/perfil" title="Meu perfil" style={{ textDecoration: 'none' }}>
               {usuario?.avatar ? <img src={usuario.avatar} alt={usuario.nome} referrerPolicy="no-referrer" /> : iniciais(usuario?.nome)}
-            </div>
+            </Link>
             <Link className="app-sair" to="/" style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
               <Icone nome="voltar" tam={13} /> Voltar ao site
             </Link>

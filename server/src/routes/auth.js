@@ -7,8 +7,14 @@ import { autenticar, gerarToken } from '../middleware/auth.js';
 const router = Router();
 const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
 
-function usuarioPublico(u) {
-  return { id: u._id, nome: u.nome, email: u.email, avatar: u.avatar || null };
+export function usuarioPublico(u) {
+  return {
+    id: u._id,
+    nome: u.nome,
+    email: u.email,
+    avatar: u.avatar || null,
+    temSenha: Boolean(u.senhaHash), // contas criadas só com Google ainda não têm senha
+  };
 }
 
 // POST /api/auth/register — cadastro com e-mail e senha
