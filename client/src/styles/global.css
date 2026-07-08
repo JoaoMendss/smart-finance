@@ -14,6 +14,7 @@
   --sombra-card: 0 1px 2px rgba(16, 22, 20, 0.04), 0 4px 16px rgba(16, 22, 20, 0.04);
   --vermelho: #dc2f4c;
   --vermelho-suave: rgba(220, 47, 76, 0.09);
+  --ambar: #a16207;
   --nav-blur: rgba(245, 248, 246, 0.8);
   --grafico-neutro: #d5ded9;
   --fonte-disp: 'Space Grotesk', sans-serif;
@@ -36,6 +37,7 @@
   --sombra-card: 0 1px 2px rgba(0, 0, 0, 0.35), 0 4px 16px rgba(0, 0, 0, 0.28);
   --vermelho: #ff6b85;
   --vermelho-suave: rgba(255, 107, 133, 0.12);
+  --ambar: #f0b357;
   --nav-blur: rgba(12, 17, 16, 0.8);
   --grafico-neutro: #2c3833;
   color-scheme: dark;
@@ -158,6 +160,24 @@ button { font-family: var(--fonte-texto); }
 .campo textarea:focus {
   border-color: var(--em);
   box-shadow: 0 0 0 3px var(--em-suave);
+}
+
+.check-linha {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  font-size: 13.5px;
+  margin-bottom: 16px;
+  cursor: pointer;
+  line-height: 1.45;
+}
+.check-linha input {
+  accent-color: var(--em);
+  width: 16px;
+  height: 16px;
+  margin: 1px 0 0;
+  cursor: pointer;
+  flex-shrink: 0;
 }
 
 .erro-msg {

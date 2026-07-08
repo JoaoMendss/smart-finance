@@ -14,6 +14,7 @@ export default function FormTransacao({ transacao, aoFechar, aoSalvar }) {
   const [categoria, setCategoria] = useState(transacao?.categoria || '');
   const [valor, setValor] = useState(transacao ? String(transacao.valor) : '');
   const [data, setData] = useState(transacao ? new Date(transacao.data).toISOString().slice(0, 10) : hojeISO());
+  const [recorrente, setRecorrente] = useState(Boolean(transacao?.recorrente));
   const [erro, setErro] = useState('');
   const [enviando, setEnviando] = useState(false);
 
@@ -33,7 +34,7 @@ export default function FormTransacao({ transacao, aoFechar, aoSalvar }) {
     }
     setEnviando(true);
     try {
-      const corpo = { tipo, descricao, categoria, valor: valorNum, data };
+      const corpo = { tipo, descricao, categoria, valor: valorNum, data, recorrente };
       if (editando) {
         await api.put(`/transactions/${transacao._id}`, corpo);
       } else {
@@ -100,6 +101,14 @@ export default function FormTransacao({ transacao, aoFechar, aoSalvar }) {
             <input id="data" type="date" value={data} onChange={(e) => setData(e.target.value)} required />
           </div>
         </div>
+
+        <label className="check-linha">
+          <input type="checkbox" checked={recorrente} onChange={(e) => setRecorrente(e.target.checked)} />
+          <span>
+            Repetir todo mês{' '}
+            <span className="dim">(lançada automaticamente nos próximos meses)</span>
+          </span>
+        </label>
 
         <div className="modal-acoes">
           <button type="button" className="btn btn-fantasma" onClick={aoFechar}>Cancelar</button>

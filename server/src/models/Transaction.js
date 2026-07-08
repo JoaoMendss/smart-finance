@@ -9,6 +9,7 @@ const transactionSchema = new mongoose.Schema(
     categoria: { type: String, enum: CATEGORIAS, required: true },
     valor: { type: Number, required: true, min: 0.01 },
     data: { type: Date, required: true, default: Date.now },
+    recorrente: { type: Boolean, default: false }, // repete todo mês (lançada automaticamente)
   },
   { timestamps: true }
 );

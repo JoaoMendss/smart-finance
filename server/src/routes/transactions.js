@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import Transaction from '../models/Transaction.js';
 import { autenticar } from '../middleware/auth.js';
+import { processarRecorrentes } from '../services/recorrentes.js';
 import { CATEGORIAS } from '../constants.js';
 
 const router = Router();
@@ -9,6 +10,9 @@ router.use(autenticar);
 // GET /api/transactions?mes=2026-07&tipo=despesa&categoria=Alimentação&busca=mercado
 router.get('/', async (req, res, next) => {
   try {
+    // Antes de listar, lança as ocorrências pendentes das transações recorrentes
+    await processarRecorrentes(req.usuario._id);
+
     const { mes, tipo, categoria, busca, limite } = req.query;
     const filtro = { usuario: req.usuario._id };
 
@@ -93,7 +97,7 @@ router.post('/importar', async (req, res, next) => {
 // POST /api/transactions
 router.post('/', async (req, res, next) => {
   try {
-    const { tipo, descricao, categoria, valor, data } = req.body;
+    const { tipo, descricao, categoria, valor, data, recorrente } = req.body;
     const transacao = await Transaction.create({
       usuario: req.usuario._id,
       tipo,
@@ -101,6 +105,7 @@ router.post('/', async (req, res, next) => {
       categoria,
       valor: Number(valor),
       data: data ? new Date(data + 'T12:00:00') : new Date(),
+      recorrente: Boolean(recorrente),
     });
     res.status(201).json({ transacao });
   } catch (err) {
@@ -112,10 +117,10 @@ router.post('/', async (req, res, next) => {
 // PUT /api/transactions/:id
 router.put('/:id', async (req, res, next) => {
   try {
-    const { tipo, descricao, categoria, valor, data } = req.body;
+    const { tipo, descricao, categoria, valor, data, recorrente } = req.body;
     const transacao = await Transaction.findOneAndUpdate(
       { _id: req.params.id, usuario: req.usuario._id },
-      { tipo, descricao, categoria, valor: Number(valor), data: data ? new Date(data + 'T12:00:00') : undefined },
+      { tipo, descricao, categoria, valor: Number(valor), data: data ? new Date(data + 'T12:00:00') : undefined, recorrente: Boolean(recorrente) },
       { new: true, runValidators: true }
     );
     if (!transacao) return res.status(404).json({ erro: 'Transação não encontrada' });

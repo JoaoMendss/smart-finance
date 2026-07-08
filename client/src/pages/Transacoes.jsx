@@ -135,7 +135,14 @@ export default function Transacoes() {
               <div className="tic"><Icone nome={ICONE_CATEGORIA[t.categoria] || 'etiqueta'} tam={16} /></div>
               <div className="tbody">
                 <div className="tname">{t.descricao}</div>
-                <div className="tcat">{t.categoria} · {dataCompleta(t.data)}</div>
+                <div className="tcat">
+                  {t.categoria} · {dataCompleta(t.data)}
+                  {t.recorrente && (
+                    <span className="selo-recorrente" title="Repetida automaticamente todo mês">
+                      <Icone nome="repetir" tam={10} /> Mensal
+                    </span>
+                  )}
+                </div>
               </div>
               <div className="trans-acoes">
                 <button className="btn-icone" title="Editar" onClick={() => setEditando(t)}><Icone nome="editar" tam={14} /></button>
