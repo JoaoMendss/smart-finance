@@ -1,5 +1,6 @@
 import Transaction from '../models/Transaction.js';
 import Goal from '../models/Goal.js';
+import Budget from '../models/Budget.js';
 
 // Monta o retrato financeiro do usuário: usado pelo dashboard e como contexto da IA
 export async function montarResumoFinanceiro(usuarioId) {
@@ -8,9 +9,10 @@ export async function montarResumoFinanceiro(usuarioId) {
   const inicioMesAnterior = new Date(agora.getFullYear(), agora.getMonth() - 1, 1);
   const inicio6Meses = new Date(agora.getFullYear(), agora.getMonth() - 5, 1);
 
-  const [transacoes6m, metas] = await Promise.all([
+  const [transacoes6m, metas, budgets] = await Promise.all([
     Transaction.find({ usuario: usuarioId, data: { $gte: inicio6Meses } }).sort({ data: -1 }),
     Goal.find({ usuario: usuarioId }),
+    Budget.find({ usuario: usuarioId }).sort({ categoria: 1 }),
   ]);
 
   const todas = await Transaction.find({ usuario: usuarioId });
@@ -38,6 +40,17 @@ export async function montarResumoFinanceiro(usuarioId) {
     .map(([nome, valor]) => ({ nome, valor: Number(valor.toFixed(2)) }))
     .sort((a, b) => b.valor - a.valor);
 
+  // Orçamentos: limite mensal x gasto do mês em cada categoria
+  const orcamentos = budgets.map((b) => {
+    const gasto = Number((porCategoria[b.categoria] || 0).toFixed(2));
+    return {
+      categoria: b.categoria,
+      limite: b.limite,
+      gasto,
+      pct: Math.round((gasto / b.limite) * 100),
+    };
+  });
+
   // Série mensal (últimos 6 meses) para o gráfico de barras
   const meses = [];
   for (let i = 5; i >= 0; i--) {
@@ -59,6 +72,7 @@ export async function montarResumoFinanceiro(usuarioId) {
     receitasMesAnterior: Number(receitasMesAnterior.toFixed(2)),
     despesasMesAnterior: Number(despesasMesAnterior.toFixed(2)),
     categorias,
+    orcamentos,
     meses,
     metas: metas.map((m) => ({
       id: m._id,
@@ -91,6 +105,9 @@ export function resumoParaTexto(r, nomeUsuario) {
 
   if (r.categorias.length) {
     linhas.push('Gastos do mês por categoria: ' + r.categorias.map((c) => `${c.nome} R$ ${c.valor.toFixed(2)}`).join(', '));
+  }
+  if (r.orcamentos?.length) {
+    linhas.push('Orçamentos do mês (limite de gasto por categoria): ' + r.orcamentos.map((o) => `${o.categoria} R$ ${o.gasto.toFixed(2)} de R$ ${o.limite.toFixed(2)} (${o.pct}% usado)`).join('; '));
   }
   if (r.meses.length) {
     linhas.push('Histórico mensal (receitas/despesas): ' + r.meses.map((m) => `${m.rotulo}: R$ ${m.receitas}/R$ ${m.despesas}`).join('; '));
