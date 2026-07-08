@@ -2,7 +2,7 @@ import { Router } from 'express';
 import Chat from '../models/Chat.js';
 import { autenticar } from '../middleware/auth.js';
 import { montarResumoFinanceiro } from '../services/resumo.js';
-import { conversar, gerarInsights, iaDisponivel } from '../services/ia.js';
+import { conversar, gerarInsights, gerarRelatorio, iaDisponivel } from '../services/ia.js';
 
 const router = Router();
 router.use(autenticar);
@@ -53,6 +53,17 @@ router.delete('/chat', async (req, res, next) => {
   try {
     await Chat.findOneAndUpdate({ usuario: req.usuario._id }, { mensagens: [] });
     res.json({ ok: true });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// GET /api/ai/relatorio — relatório financeiro do mês em texto
+router.get('/relatorio', async (req, res, next) => {
+  try {
+    const resumo = await montarResumoFinanceiro(req.usuario._id);
+    const resultado = await gerarRelatorio(resumo, req.usuario.nome);
+    res.json(resultado);
   } catch (err) {
     next(err);
   }

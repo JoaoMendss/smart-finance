@@ -6,6 +6,8 @@ import { moeda, dataCurta, saudacao } from '../utils/formato.js';
 import GraficoBarras from '../components/GraficoBarras.jsx';
 import GraficoRosca from '../components/GraficoRosca.jsx';
 import FormTransacao from '../components/FormTransacao.jsx';
+import Orcamentos from '../components/Orcamentos.jsx';
+import RelatorioIA from '../components/RelatorioIA.jsx';
 import Icone, { ICONE_CATEGORIA, iconeMeta } from '../components/Icones.jsx';
 
 function variacao(atual, anterior, invertido = false) {
@@ -25,11 +27,14 @@ export default function Dashboard() {
   const [insights, setInsights] = useState(null);
   const [insightAtivo, setInsightAtivo] = useState(0);
   const [modalAberto, setModalAberto] = useState(false);
+  const [relatorioAberto, setRelatorioAberto] = useState(false);
+  const [versao, setVersao] = useState(0); // muda a cada recarga para os orçamentos acompanharem
   const [erro, setErro] = useState('');
 
   const carregar = useCallback(() => {
     api.get('/dashboard').then((d) => setResumo(d.resumo)).catch((e) => setErro(e.message));
     api.get('/ai/insights').then((d) => { setInsights(d); setInsightAtivo(0); }).catch(() => {});
+    setVersao((v) => v + 1);
   }, []);
 
   useEffect(() => { carregar(); }, [carregar]);
@@ -58,7 +63,12 @@ export default function Dashboard() {
             Seu dinheiro num relance · {mesAtual}
           </div>
         </div>
-        <button className="btn btn-primario btn-pq" onClick={() => setModalAberto(true)}>+ Nova transação</button>
+        <div className="linha-flex" style={{ flexWrap: 'wrap' }}>
+          <button className="btn btn-fantasma btn-pq" onClick={() => setRelatorioAberto(true)} title="Relatório do mês gerado pela IA">
+            <Icone nome="faisca" tam={14} /> Relatório do mês
+          </button>
+          <button className="btn btn-primario btn-pq" onClick={() => setModalAberto(true)}>+ Nova transação</button>
+        </div>
       </div>
 
       <div className="bgrid">
@@ -106,6 +116,8 @@ export default function Dashboard() {
           <GraficoRosca categorias={resumo.categorias} />
         </div>
       </div>
+
+      <Orcamentos versao={versao} />
 
       {insight && (
         <div className="ia-destaque">
@@ -200,6 +212,8 @@ export default function Dashboard() {
           aoSalvar={() => { setModalAberto(false); carregar(); }}
         />
       )}
+
+      {relatorioAberto && <RelatorioIA aoFechar={() => setRelatorioAberto(false)} />}
     </div>
   );
 }

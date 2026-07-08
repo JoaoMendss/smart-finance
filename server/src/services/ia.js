@@ -110,6 +110,96 @@ ${resumoParaTexto(resumo, nomeUsuario)}`,
   return { origem: 'regras', insights: insightsPorRegras(resumo) };
 }
 
+// Relatório mensal em texto — tenta a IA; se não der, monta por regras locais
+export async function gerarRelatorio(resumo, nomeUsuario) {
+  const mesAtual = new Date().toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
+  const ai = clienteGemini();
+  if (ai && resumo.totalTransacoes > 0) {
+    try {
+      const resposta = await ai.models.generateContent({
+        model: MODELO,
+        contents: [
+          {
+            role: 'user',
+            parts: [
+              {
+                text: `Escreva um relatório financeiro do mês de ${mesAtual} para o usuário, em português do Brasil.
+
+ESTRUTURA (use exatamente estes títulos em maiúsculas, sem markdown):
+VISÃO GERAL — 2 a 3 frases sobre o mês (receitas, despesas, quanto sobrou, comparação com o mês anterior).
+ONDE O DINHEIRO FOI — as maiores categorias de gasto, com valores e percentuais.
+ORÇAMENTOS — situação dos limites por categoria, destacando estouros (se não houver orçamentos, sugira criar).
+METAS — progresso das metas (se não houver, sugira criar uma).
+RECOMENDAÇÕES — 2 a 3 ações práticas e específicas para o próximo mês, com valores.
+
+REGRAS:
+- Use SOMENTE os números reais dos dados abaixo. Não invente valores.
+- Valores em R$ no formato brasileiro.
+- Não use emojis nem formatação markdown (sem asteriscos ou cerquilhas).
+- No máximo 300 palavras.
+
+DADOS:
+${resumoParaTexto(resumo, nomeUsuario)}`,
+              },
+            ],
+          },
+        ],
+        config: { temperature: 0.4, maxOutputTokens: 1200 },
+      });
+      if (resposta.text) return { origem: 'ia', relatorio: resposta.text.trim() };
+    } catch (err) {
+      console.error('Falha ao gerar relatório com IA, usando regras locais:', err.message);
+    }
+  }
+  return { origem: 'regras', relatorio: relatorioPorRegras(resumo, mesAtual) };
+}
+
+// Fallback: relatório montado por regras simples (funciona sem chave de IA)
+function relatorioPorRegras(r, mesAtual) {
+  const brl = (v) => 'R$ ' + v.toFixed(2).replace('.', ',');
+  const blocos = [];
+
+  blocos.push(
+    `VISÃO GERAL\nEm ${mesAtual}, você registrou ${brl(r.receitasMes)} em receitas e ${brl(r.despesasMes)} em despesas, ${
+      r.economizadoMes >= 0 ? 'sobrando ' + brl(r.economizadoMes) : 'ficando ' + brl(Math.abs(r.economizadoMes)) + ' no vermelho'
+    }. Seu saldo total acumulado é de ${brl(r.saldoTotal)}.`
+  );
+
+  if (r.categorias.length) {
+    blocos.push(
+      'ONDE O DINHEIRO FOI\n' +
+        r.categorias
+          .slice(0, 5)
+          .map((c) => `${c.nome}: ${brl(c.valor)}${r.despesasMes > 0 ? ` (${Math.round((c.valor / r.despesasMes) * 100)}%)` : ''}`)
+          .join('\n')
+    );
+  }
+
+  if (r.orcamentos?.length) {
+    blocos.push(
+      'ORÇAMENTOS\n' +
+        r.orcamentos
+          .map((o) => `${o.categoria}: ${brl(o.gasto)} de ${brl(o.limite)} (${o.pct}%)${o.pct >= 100 ? ' — limite estourado' : ''}`)
+          .join('\n')
+    );
+  }
+
+  if (r.metas.length) {
+    blocos.push('METAS\n' + r.metas.map((m) => `${m.nome}: ${brl(m.valorAtual)} de ${brl(m.valorAlvo)} (${m.progresso}%)`).join('\n'));
+  }
+
+  const dicas = [];
+  const estourado = (r.orcamentos || []).find((o) => o.pct >= 100);
+  if (estourado) dicas.push(`Reveja os gastos com ${estourado.categoria}: o limite de ${brl(estourado.limite)} já foi ultrapassado.`);
+  if (r.categorias[0]) dicas.push(`Reduzir 10% em ${r.categorias[0].nome} liberaria ${brl(r.categorias[0].valor * 0.1)} por mês.`);
+  if (r.receitasMes > 0 && r.economizadoMes / r.receitasMes < 0.2) {
+    dicas.push(`Tente reservar 20% da renda (${brl(r.receitasMes * 0.2)}) no próximo mês, seguindo a regra 50/30/20.`);
+  }
+  if (dicas.length) blocos.push('RECOMENDAÇÕES\n' + dicas.join('\n'));
+
+  return blocos.join('\n\n');
+}
+
 // Fallback: insights calculados por regras simples (funciona sem chave de IA)
 function insightsPorRegras(r) {
   const insights = [];
