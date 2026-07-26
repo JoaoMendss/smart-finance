@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState } from 'react';
+import { createContext, useContext, useEffect, useState, useCallback } from 'react';
 import { api } from '../api.js';
 
 const AuthContext = createContext(null);
@@ -21,20 +21,22 @@ export function AuthProvider({ children }) {
       .finally(() => setCarregando(false));
   }, []);
 
-  function entrar(token, dadosUsuario) {
+  // useCallback garante referências estáveis — evita disparar efeitos colaterais
+  // em componentes que dependem dessas funções (ex.: BotaoGoogle)
+  const entrar = useCallback((token, dadosUsuario) => {
     localStorage.setItem('sf_token', token);
     setUsuario(dadosUsuario);
-  }
+  }, []);
 
-  function sair() {
+  const sair = useCallback(() => {
     localStorage.removeItem('sf_token');
     setUsuario(null);
-  }
+  }, []);
 
   // Atualiza dados do usuário no contexto (ex.: após editar o perfil)
-  function atualizarUsuario(dados) {
+  const atualizarUsuario = useCallback((dados) => {
     setUsuario((atual) => ({ ...atual, ...dados }));
-  }
+  }, []);
 
   return (
     <AuthContext.Provider value={{ usuario, carregando, entrar, sair, atualizarUsuario }}>

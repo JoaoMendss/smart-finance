@@ -58,6 +58,25 @@
 .auth-troca { text-align: center; font-size: 14px; color: var(--mut); margin-top: 24px; }
 .auth-troca a { color: var(--em); font-weight: 600; text-decoration: none; }
 
+/* Wrapper do botão Google — skeleton enquanto o script carrega */
+.auth-google-wrap {
+  width: 100%;
+  min-height: 44px;
+}
+
+.auth-google-skeleton {
+  height: 44px;
+  border-radius: 6px;
+  background: linear-gradient(90deg, var(--linha) 25%, var(--bg) 50%, var(--linha) 75%);
+  background-size: 200% 100%;
+  animation: auth-shimmer 1.4s ease-in-out infinite;
+}
+
+@keyframes auth-shimmer {
+  0%   { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
 .auth-google-aviso {
   font-size: 12.5px;
   color: var(--dim);
@@ -66,7 +85,37 @@
   padding: 10px 14px;
   text-align: center;
   line-height: 1.5;
+  box-shadow: inset 0 0 0 1px var(--linha);
 }
+
+/* Campo de senha com botão de mostrar/ocultar */
+.campo-senha-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.campo-senha-wrap input {
+  width: 100%;
+  padding-right: 42px;
+}
+
+.campo-senha-olho {
+  position: absolute;
+  right: 10px;
+  background: none;
+  border: none;
+  color: var(--dim);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
+  border-radius: 6px;
+  line-height: 0;
+  transition: color 0.15s;
+}
+.campo-senha-olho:hover { color: var(--mut); }
 
 @media (max-width: 860px) {
   .auth-pagina { grid-template-columns: 1fr; }

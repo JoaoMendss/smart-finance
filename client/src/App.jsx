@@ -22,8 +22,8 @@ export default function App() {
   return (
     <Routes>
       <Route path="/" element={<Landing />} />
-      <Route path="/entrar" element={usuario ? <Navigate to="/app" replace /> : <Autenticacao modo="entrar" />} />
-      <Route path="/cadastro" element={usuario ? <Navigate to="/app" replace /> : <Autenticacao modo="cadastro" />} />
+      <Route path="/entrar" element={usuario ? <Navigate to="/app" replace /> : <Autenticacao modo="entrar" key="entrar" />} />
+      <Route path="/cadastro" element={usuario ? <Navigate to="/app" replace /> : <Autenticacao modo="cadastro" key="cadastro" />} />
 
       <Route
         path="/app"
