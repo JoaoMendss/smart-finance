@@ -4,6 +4,7 @@ import { api } from '../api.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import BotaoGoogle from '../components/BotaoGoogle.jsx';
 import Icone from '../components/Icones.jsx';
+import { LogoMarca } from '../components/LogoMarca.jsx';
 import '../styles/auth.css';
 
 export default function Autenticacao({ modo }) {
@@ -47,9 +48,8 @@ export default function Autenticacao({ modo }) {
   return (
     <div className="auth-pagina">
       <div className="auth-lado">
-        <Link to="/" className="lp-brand" style={{ color: '#f2f4f3', textDecoration: 'none', display: 'flex', alignItems: 'center', gap: 10, fontFamily: 'var(--fonte-disp)', fontWeight: 600 }}>
-          <span className="lp-logo" style={{ width: 28, height: 28, borderRadius: 8, background: 'linear-gradient(135deg,#12b981,#0a7a54)', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: 15 }}>S</span>
-          Smart Finance
+        <Link to="/" style={{ color: '#f2f4f3', textDecoration: 'none', lineHeight: 0 }}>
+          <LogoMarca height={28} />
         </Link>
         <div className="auth-lado-frase">
           "A IA analisou meus gastos e me mostrou exatamente onde eu estava perdendo dinheiro."

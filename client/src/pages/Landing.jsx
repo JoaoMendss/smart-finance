@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext.jsx';
 import { iniciais } from '../utils/formato.js';
 import Icone from '../components/Icones.jsx';
 import BotaoTema from '../components/BotaoTema.jsx';
+import { IconeMarca, LogoMarca } from '../components/LogoMarca.jsx';
 import '../styles/landing.css';
 
 const INSIGHTS = [
@@ -48,12 +49,6 @@ const RECURSOS = [
   ['poupanca', 'Simulações e projeções', '"E se eu economizar R$ 300 por mês?" O assistente projeta o resultado na hora.'],
 ];
 
-const DEPOIMENTOS = [
-  ['MT', '#0e9f6e', 'Maya Torres', 'Estudante de design, 21', '“Saí do “pra onde foi meu salário?” para economizar R$ 400 por mês. Os insights da IA são assustadoramente precisos.”'],
-  ['DK', '#41c493', 'Daniel Lima', 'Desenvolvedor freelancer', '“Como freelancer, minha renda é um caos. O Smart Finance foi o primeiro app que fez dinheiro irregular parecer administrável.”'],
-  ['AB', '#0a7a54', 'Aisha Barbosa', 'Analista júnior', '“Só a análise de assinaturas já valeu a pena. Encontrei R$ 60/mês de coisas que eu tinha esquecido que pagava.”'],
-];
-
 const SEGURANCA = [
   ['escudo', 'Criptografia forte', 'Sua senha e seus dados protegidos com criptografia em trânsito e em repouso.'],
   ['etiqueta', 'Seus dados são só seus', 'Nenhuma informação é compartilhada ou vendida. Sem anúncios, sem terceiros.'],
@@ -70,7 +65,7 @@ export default function Landing() {
     <div>
       <nav className="lp-nav">
         <div className="lp-wrap">
-          <Link to="/" className="lp-brand"><span className="lp-logo">S</span>Smart Finance</Link>
+          <Link to="/" className="lp-brand" style={{ gap: 0 }}><LogoMarca height={40} /></Link>
           <div className="lp-links">
             <a className="lp-link" href="#recursos">Recursos</a>
             <a className="lp-link" href="#insights">Insights</a>
@@ -217,28 +212,6 @@ export default function Landing() {
         </div>
       </section>
 
-      <section className="lp-sec" style={{ paddingTop: 0 }}>
-        <div className="lp-wrap">
-          <div className="lp-eyebrow">Quem usa, aprova</div>
-          <h2 className="lp-h2 disp">Não acredite só na nossa palavra</h2>
-          <div className="lp-tgrid">
-            {DEPOIMENTOS.map(([iniciais, cor, nome, papel, frase]) => (
-              <div className="card lp-tcard" key={nome}>
-                <div className="lp-stars">★★★★★</div>
-                <p className="lp-quote mut">{frase}</p>
-                <div className="lp-person">
-                  <div className="lp-av" style={{ background: cor }}>{iniciais}</div>
-                  <div>
-                    <div className="lp-pname">{nome}</div>
-                    <div className="lp-prole">{papel}</div>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
       <section className="lp-sec" id="seguranca" style={{ paddingTop: 0 }}>
         <div className="lp-wrap">
           <div className="lp-eyebrow">Segurança e confiança</div>
@@ -271,8 +244,8 @@ export default function Landing() {
 
       <footer className="lp-foot">
         <div className="lp-wrap">
-          <div className="lp-brand" style={{ fontSize: 13, color: 'var(--dim)', fontWeight: 400 }}>
-            <span className="lp-logo" style={{ width: 22, height: 22, fontSize: 12 }}>S</span>
+          <div className="lp-brand" style={{ color: 'var(--dim)', fontWeight: 400, fontSize: 13 }}>
+            <IconeMarca size={20} />
             © 2026 Smart Finance · Projeto de TCC
           </div>
           <div className="lp-links" style={{ display: 'flex' }}>
