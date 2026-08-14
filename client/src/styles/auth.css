@@ -62,22 +62,18 @@
   width: 100%;
 }
 
+/* Container com altura fixa — ambas as camadas são position:absolute */
 .btn-google-container {
   position: relative;
   width: 100%;
+  height: 46px;
 }
 
-/* Botão real do Google — em fluxo normal, transparente, define a altura do container */
-.btn-google-real {
-  width: 100%;
-  opacity: 0;
-  cursor: pointer;
-}
-
-/* Camada visual — cobre o botão do Google, não intercepta cliques */
+/* Camada visual — z-index baixo, não recebe cliques */
 .btn-google {
   position: absolute;
   inset: 0;
+  z-index: 1;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -95,7 +91,18 @@
   transition: background 0.15s, border-color 0.15s, box-shadow 0.15s, transform 0.1s;
 }
 
-/* Hover e active aplicados no container, refletem na camada visual */
+/* Botão real do Google — z-index alto, transparente, diretamente clicável */
+.btn-google-real {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  opacity: 0;
+  overflow: hidden;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+/* Hover e active no container refletem na camada visual */
 .btn-google-container:hover .btn-google {
   background: var(--bg);
   border-color: var(--mut);

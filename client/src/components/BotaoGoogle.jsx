@@ -31,6 +31,8 @@ const IconeGoogle = () => (
   </svg>
 );
 
+const ALTURA = 46;
+
 export default function BotaoGoogle({ aoFalhar }) {
   const containerRef = useRef(null);
   const alvo         = useRef(null);
@@ -58,7 +60,6 @@ export default function BotaoGoogle({ aoFalhar }) {
     if (!CLIENT_ID) return;
     garantirScript(
       () => {
-        // Aguarda o layout para obter a largura real do container
         setTimeout(() => {
           if (!alvo.current || !containerRef.current) return;
           window.google.accounts.id.initialize({
@@ -68,7 +69,7 @@ export default function BotaoGoogle({ aoFalhar }) {
           window.google.accounts.id.renderButton(alvo.current, {
             theme: 'outline',
             size: 'large',
-            width: containerRef.current.clientWidth || 400,
+            width: containerRef.current.offsetWidth || 400,
           });
           setPronto(true);
         }, 0);
@@ -88,21 +89,24 @@ export default function BotaoGoogle({ aoFalhar }) {
 
   return (
     <div className="auth-google-wrap">
+      {/*
+        Ambas as camadas são position:absolute dentro do container (height fixo).
+        .btn-google-real fica no z-index mais alto e recebe os cliques diretamente
+        — sem pointer-events fallthrough que navegadores tratam diferente.
+      */}
       <div ref={containerRef} className="btn-google-container">
-        {/* Botão real do Google em fluxo normal — transparente, define a altura do container */}
+        {/* Camada visual — abaixo, não recebe cliques */}
+        <div className="btn-google" aria-hidden="true">
+          {processando ? <span className="btn-google-spinner" /> : <IconeGoogle />}
+          <span>{processando ? 'Aguardando Google…' : 'Continuar com Google'}</span>
+        </div>
+
+        {/* Botão real do Google — acima, transparente, diretamente clicável */}
         <div
           ref={alvo}
           className="btn-google-real"
           style={{ pointerEvents: (!pronto || processando) ? 'none' : 'auto' }}
         />
-
-        {/* Camada visual — absolutamente posicionada sobre o botão do Google, sem interceptar cliques */}
-        <div className="btn-google" aria-hidden="true">
-          {processando
-            ? <span className="btn-google-spinner" />
-            : <IconeGoogle />}
-          <span>{processando ? 'Aguardando Google…' : 'Continuar com Google'}</span>
-        </div>
       </div>
     </div>
   );
