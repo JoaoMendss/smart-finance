@@ -167,3 +167,53 @@
   .lp-phone { display: none; }
   .lp-stats { gap: 22px; }
 }
+
+@media (max-width: 640px) {
+  .lp-wrap { padding: 0 16px; }
+
+  /* Navbar — encolhe logo, esconde "Entrar", reduz altura */
+  .lp-nav .lp-wrap { height: 54px; }
+  .lp-brand svg { height: 26px; width: auto; }
+  .lp-navbtns { gap: 8px; }
+  .lp-navbtns .btn-fantasma { display: none; }
+
+  /* Hero */
+  .lp-hero { padding: 52px 0 20px; }
+  .lp-h1 { font-size: 34px; }
+  .lp-lede { font-size: 16px; }
+  .lp-stats { gap: 16px; }
+  .lp-stat { font-size: 22px; }
+  .lp-ctas { gap: 10px; }
+  .lp-ctas .btn { width: 100%; justify-content: center; }
+
+  /* Preview do produto — esconde sidebar, 2 colunas nos cards */
+  .lp-preview { margin-top: 40px; }
+  .lp-desk {
+    grid-template-columns: 1fr;
+    min-height: auto;
+    border-radius: 16px;
+  }
+  .lp-dside { display: none; }
+  .lp-dcards { grid-template-columns: 1fr 1fr; }
+
+  /* Seções */
+  .lp-sec { padding: 64px 0; }
+  .lp-h2 { font-size: 26px; }
+  .lp-sub { font-size: 15px; }
+
+  /* Tabs de insights */
+  .lp-tabs { width: 100%; }
+  .lp-tab { flex: 1; font-size: 12px; padding: 8px 10px; }
+  .lp-ipanel { padding: 20px; gap: 24px; }
+  .lp-istats { gap: 20px; }
+
+  /* Segurança */
+  .lp-trust { grid-template-columns: 1fr 1fr; }
+
+  /* CTA final */
+  .lp-cta { padding: 48px 20px; border-radius: 20px; }
+
+  /* Rodapé */
+  .lp-foot .lp-wrap { flex-direction: column; gap: 14px; text-align: center; }
+  .lp-foot .lp-links { justify-content: center; }
+}
