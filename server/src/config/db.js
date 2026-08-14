@@ -1,7 +1,7 @@
 import mongoose from 'mongoose';
 import dns from 'dns';
 
-dns.setDefaultResultOrder('ipv4first');
+dns.setServers(['8.8.8.8', '8.8.4.4']);
 
 // Cacheia a conexão entre invocações serverless
 let conectando = false;
