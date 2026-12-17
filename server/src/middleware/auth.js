@@ -6,16 +6,21 @@ export async function autenticar(req, res, next) {
   const token = header.startsWith('Bearer ') ? header.slice(7) : null;
   if (!token) return res.status(401).json({ erro: 'Não autenticado' });
 
+  let payload;
   try {
-    const payload = jwt.verify(token, process.env.JWT_SECRET);
+    payload = jwt.verify(token, process.env.JWT_SECRET);
+  } catch {
+    return res.status(401).json({ erro: 'Sessão expirada, faça login novamente' });
+  }
+  try {
     // Mantém o senhaHash no documento para rotas que validam a senha (perfil);
     // ele nunca é enviado ao cliente — as respostas usam usuarioPublico()
     const usuario = await User.findById(payload.id);
     if (!usuario) return res.status(401).json({ erro: 'Usuário não encontrado' });
     req.usuario = usuario;
     next();
-  } catch {
-    return res.status(401).json({ erro: 'Sessão expirada, faça login novamente' });
+  } catch (err) {
+    next(err);
   }
 }
 

@@ -5,27 +5,37 @@ function token() {
   return localStorage.getItem('sf_token');
 }
 
-async function requisicao(caminho, opcoes = {}) {
-  const headers = { 'Content-Type': 'application/json', ...(opcoes.headers || {}) };
+async function requisicao(caminho, opcoes = {}, formato = 'json') {
+  const headers = opcoes.body ? { 'Content-Type': 'application/json' } : {};
   const t = token();
   if (t) headers.Authorization = `Bearer ${t}`;
 
-  const resposta = await fetch(BASE + caminho, { ...opcoes, headers });
-  const dados = await resposta.json().catch(() => ({}));
+  let resposta;
+  try {
+    resposta = await fetch(BASE + caminho, { ...opcoes, headers });
+  } catch (err) {
+    if (err.name === 'AbortError') throw err;
+    throw new Error('Não foi possível conectar à API do Smart Finance.');
+  }
 
   if (!resposta.ok) {
-    if (resposta.status === 401 && t) {
+    const dados = await resposta.json().catch(() => ({}));
+    if (resposta.status === 401 && t && t === token() && !['/auth/login', '/auth/google'].includes(caminho)) {
       // Sessão expirada: limpa e recarrega para voltar ao login
       localStorage.removeItem('sf_token');
       window.location.href = '/entrar';
     }
-    throw new Error(dados.erro || 'Algo deu errado. Tente novamente.');
+    throw Object.assign(new Error(dados.erro || 'Não foi possível concluir a operação. Tente novamente.'), {
+      status: resposta.status,
+    });
   }
-  return dados;
+  if (formato === 'blob') return resposta.blob();
+  return resposta.json().catch(() => { throw new Error('A API devolveu uma resposta inesperada.'); });
 }
 
 export const api = {
-  get: (caminho) => requisicao(caminho),
+  get: (caminho, opcoes) => requisicao(caminho, opcoes),
+  baixar: (caminho) => requisicao(caminho, {}, 'blob'),
   post: (caminho, corpo) => requisicao(caminho, { method: 'POST', body: JSON.stringify(corpo) }),
   put: (caminho, corpo) => requisicao(caminho, { method: 'PUT', body: JSON.stringify(corpo) }),
   delete: (caminho, corpo) =>

@@ -6,7 +6,7 @@ import Goal from '../models/Goal.js';
 import Chat from '../models/Chat.js';
 import Budget from '../models/Budget.js';
 import { autenticar } from '../middleware/auth.js';
-import { usuarioPublico } from './auth.js';
+import { usuarioPublico, validarSenha } from './auth.js';
 
 const router = Router();
 router.use(autenticar);
@@ -14,7 +14,7 @@ router.use(autenticar);
 // PUT /api/perfil — atualiza o nome do usuário
 router.put('/', async (req, res, next) => {
   try {
-    const nome = String(req.body.nome || '').trim();
+    const nome = typeof req.body.nome === 'string' ? req.body.nome.trim() : '';
     if (nome.length < 2 || nome.length > 80) {
       return res.status(400).json({ erro: 'Informe um nome entre 2 e 80 caracteres' });
     }
@@ -30,12 +30,10 @@ router.put('/', async (req, res, next) => {
 router.put('/senha', async (req, res, next) => {
   try {
     const { senhaAtual, novaSenha } = req.body;
-    if (!novaSenha || novaSenha.length < 6) {
-      return res.status(400).json({ erro: 'A nova senha precisa ter pelo menos 6 caracteres' });
-    }
+    validarSenha(novaSenha);
     if (req.usuario.senhaHash) {
-      const ok = await bcrypt.compare(senhaAtual || '', req.usuario.senhaHash);
-      if (!ok) return res.status(401).json({ erro: 'Senha atual incorreta' });
+      const ok = typeof senhaAtual === 'string' && await bcrypt.compare(senhaAtual, req.usuario.senhaHash);
+      if (!ok) return res.status(400).json({ erro: 'Senha atual incorreta' });
     }
     req.usuario.senhaHash = await bcrypt.hash(novaSenha, 10);
     await req.usuario.save();
@@ -53,8 +51,8 @@ router.delete('/', async (req, res, next) => {
       return res.status(400).json({ erro: 'Digite EXCLUIR para confirmar a exclusão da conta' });
     }
     if (req.usuario.senhaHash) {
-      const ok = await bcrypt.compare(senha || '', req.usuario.senhaHash);
-      if (!ok) return res.status(401).json({ erro: 'Senha incorreta' });
+      const ok = typeof senha === 'string' && await bcrypt.compare(senha, req.usuario.senhaHash);
+      if (!ok) return res.status(400).json({ erro: 'Senha incorreta' });
     }
 
     const id = req.usuario._id;

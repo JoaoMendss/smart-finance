@@ -112,14 +112,13 @@ export default function Autenticacao({ modo }) {
                   onChange={(e) => setSenha(e.target.value)}
                   placeholder={cadastro ? 'Mínimo de 6 caracteres' : 'Sua senha'}
                   required
-                  minLength={6}
+                  minLength={cadastro ? 6 : undefined}
                   autoComplete={cadastro ? 'new-password' : 'current-password'}
                 />
                 <button
                   type="button"
                   className="campo-senha-olho"
                   onClick={() => setMostrarSenha((v) => !v)}
-                  tabIndex={-1}
                   aria-label={mostrarSenha ? 'Ocultar senha' : 'Mostrar senha'}
                 >
                   <Icone nome={mostrarSenha ? 'olhooff' : 'olho'} tam={16} />
