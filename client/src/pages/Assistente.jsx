@@ -20,15 +20,19 @@ export default function Assistente() {
   const [mensagens, setMensagens] = useState(null);
   const [texto, setTexto] = useState('');
   const [respondendo, setRespondendo] = useState(false);
+  const [limpando, setLimpando] = useState(false);
+  const [iaDisponivel, setIaDisponivel] = useState(null);
   const [erro, setErro] = useState('');
   const fimRef = useRef(null);
 
-  useEffect(() => {
+  function carregar() {
+    setErro('');
     api
       .get('/ai/chat')
-      .then((d) => setMensagens(d.mensagens))
+      .then((d) => { setMensagens(d.mensagens); setIaDisponivel(d.iaDisponivel); })
       .catch((e) => setErro(e.message));
-  }, []);
+  }
+  useEffect(carregar, []);
 
   useEffect(() => {
     fimRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -36,7 +40,7 @@ export default function Assistente() {
 
   async function enviar(conteudo) {
     const msg = (conteudo ?? texto).trim();
-    if (!msg || respondendo) return;
+    if (!msg || !mensagens || respondendo || limpando) return;
     setTexto('');
     setErro('');
     setMensagens((m) => [...(m || []), { papel: 'usuario', conteudo: msg }]);
@@ -56,8 +60,16 @@ export default function Assistente() {
 
   async function limpar() {
     if (!window.confirm('Apagar toda a conversa com o assistente?')) return;
-    await api.delete('/ai/chat').catch(() => {});
-    setMensagens([]);
+    setLimpando(true);
+    setErro('');
+    try {
+      await api.delete('/ai/chat');
+      setMensagens([]);
+    } catch (e) {
+      setErro(e.message);
+    } finally {
+      setLimpando(false);
+    }
   }
 
   const vazio = mensagens && mensagens.length === 0;
@@ -70,18 +82,19 @@ export default function Assistente() {
             <Icone nome="faisca" tam={20} /> Assistente Fin
           </h1>
           <div className="dim" style={{ fontSize: 13, marginTop: 3 }}>
-            Sua IA financeira: análises, simulações e dicas com base nos seus dados reais
+            {iaDisponivel === false ? 'Modo local · configure o Gemini para conversar com o Fin' : 'Sua IA financeira: análises, simulações e dicas com base nos seus dados reais'}
           </div>
         </div>
         {mensagens?.length > 0 && (
-          <button className="btn btn-fantasma btn-pq" onClick={limpar}>Limpar conversa</button>
+          <button className="btn btn-fantasma btn-pq" onClick={limpar} disabled={respondendo || limpando}>Limpar conversa</button>
         )}
       </div>
 
       <div className="card chat-caixa">
         <div className="chat-mensagens">
           {!mensagens ? (
-            <div className="centro-pagina" style={{ minHeight: 120 }}><span className="girando" /></div>
+            erro ? <button className="btn btn-fantasma" onClick={carregar}>Tentar novamente</button>
+              : <div className="centro-pagina" style={{ minHeight: 120 }}><span className="girando" /></div>
           ) : (
             <>
               {vazio && (
@@ -131,9 +144,9 @@ export default function Assistente() {
             onChange={(e) => setTexto(e.target.value)}
             placeholder="Pergunte algo sobre as suas finanças..."
             maxLength={2000}
-            disabled={respondendo}
+            disabled={!mensagens || respondendo || limpando}
           />
-          <button className="btn btn-primario" type="submit" disabled={respondendo || !texto.trim()}>
+          <button className="btn btn-primario" type="submit" disabled={!mensagens || respondendo || limpando || !texto.trim()}>
             {respondendo ? <span className="girando" /> : 'Enviar'}
           </button>
         </form>

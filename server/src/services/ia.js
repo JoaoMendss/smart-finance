@@ -1,15 +1,29 @@
 import { GoogleGenAI } from '@google/genai';
 import { resumoParaTexto } from './resumo.js';
 
-const MODELO = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+const MODELO = process.env.GEMINI_MODEL?.trim() || 'gemini-3.5-flash-lite';
 
 function clienteGemini() {
-  if (!process.env.GEMINI_API_KEY) return null;
-  return new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+  if (!iaDisponivel()) return null;
+  return new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY.trim(), httpOptions: { timeout: 20000 } });
 }
 
 export function iaDisponivel() {
-  return Boolean(process.env.GEMINI_API_KEY);
+  return Boolean(process.env.GEMINI_API_KEY?.trim());
+}
+
+export class ErroGemini extends Error {
+  constructor(status) {
+    const mensagens = {
+      400: 'O Gemini recusou a solicitação. Confira a chave e o modelo em server/.env.',
+      401: 'O Gemini recusou a chave de API. Confira a configuração em server/.env.',
+      403: 'A chave do Gemini não tem acesso à API ou ao modelo selecionado.',
+      404: 'O modelo configurado do Gemini está indisponível para esta chave.',
+      429: 'O Gemini atingiu o limite de uso. Aguarde um pouco e tente novamente.',
+    };
+    super(mensagens[status] || 'O Gemini está indisponível no momento. Tente enviar a mensagem novamente.');
+    this.status = status === 429 ? 429 : 503;
+  }
 }
 
 function instrucaoSistema(contextoFinanceiro) {
@@ -17,6 +31,7 @@ function instrucaoSistema(contextoFinanceiro) {
 
 SUA PERSONALIDADE:
 - Fala português do Brasil, de forma amigável, clara e direta.
+- Responde naturalmente a cumprimentos e perguntas abertas. Acompanha as referências aos turnos anteriores e pede contexto quando precisar.
 - Usa valores em reais (R$) no formato brasileiro.
 - É honesto: quando não sabe algo ou quando um pedido está fora do seu alcance, diz claramente o que consegue e o que não consegue fazer.
 
@@ -33,9 +48,11 @@ O QUE VOCÊ NÃO CONSEGUE FAZER (seja transparente sobre isso quando perguntarem
 - Acessar contas bancárias reais ou dados de outros usuários.
 
 REGRAS DE RESPOSTA:
-- Baseie análises SEMPRE nos dados reais do usuário abaixo. Não invente valores.
+- Use os dados financeiros abaixo quando a pergunta for sobre as finanças do usuário. Não invente valores.
+- Em simulações de metas, calcule primeiro quanto falta. Para aportes mensais, divida o valor que falta pelo aporte e arredonde para cima para indicar em quantos depósitos a meta será atingida. Confira a conta antes de responder.
 - Se não houver dados suficientes, diga isso e sugira que o usuário registre suas transações.
 - Respostas curtas e úteis (no máximo ~200 palavras), com listas quando ajudar na leitura.
+- Explique as limitações do assistente quando forem relevantes para o pedido, sem repeti-las nas demais respostas.
 - NÃO use emojis nas respostas. Escreva apenas texto.
 
 DADOS FINANCEIROS ATUAIS DO USUÁRIO:
@@ -47,9 +64,7 @@ Data de hoje: ${new Date().toLocaleDateString('pt-BR', { day: 'numeric', month: 
 // Chat com o assistente — recebe histórico [{papel, conteudo}] e a nova mensagem
 export async function conversar(resumo, nomeUsuario, historico, mensagem) {
   const ai = clienteGemini();
-  if (!ai) {
-    return 'Olá! Eu sou o Fin, o assistente do Smart Finance.\n\nAinda não fui ativado neste servidor: falta configurar a chave da IA (GEMINI_API_KEY no arquivo .env do servidor). Peça ao administrador para criar uma chave gratuita em https://aistudio.google.com e adicioná-la lá. Enquanto isso, você já pode registrar transações e metas normalmente!';
-  }
+  if (!ai) return conversarLocalmente(resumo, mensagem);
 
   const contents = historico.slice(-20).map((m) => ({
     role: m.papel === 'usuario' ? 'user' : 'model',
@@ -57,17 +72,58 @@ export async function conversar(resumo, nomeUsuario, historico, mensagem) {
   }));
   contents.push({ role: 'user', parts: [{ text: mensagem }] });
 
-  const resposta = await ai.models.generateContent({
-    model: MODELO,
-    contents,
-    config: {
-      systemInstruction: instrucaoSistema(resumoParaTexto(resumo, nomeUsuario)),
-      temperature: 0.7,
-      maxOutputTokens: 1024,
-    },
-  });
+  try {
+    const resposta = await ai.models.generateContent({
+      model: MODELO,
+      contents,
+      config: {
+        systemInstruction: instrucaoSistema(resumoParaTexto(resumo, nomeUsuario)),
+        maxOutputTokens: 1024,
+      },
+    });
+    if (resposta.text?.trim()) return resposta.text.trim();
+  } catch (err) {
+    console.error('Gemini indisponível:', err.status || err.name);
+    throw new ErroGemini(err.status);
+  }
+  throw new ErroGemini();
+}
 
-  return resposta.text || 'Desculpe, não consegui gerar uma resposta agora. Tente novamente.';
+const brl = (valor) => valor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+
+function conversarLocalmente(r, mensagem) {
+  const texto = mensagem.toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '');
+  const prefixo = 'Modo local · resposta calculada a partir dos dados cadastrados.\n\n';
+  const aporte = texto.match(/r\$\s*(\d+(?:\.\d{3})*(?:,\d{1,2})?)/);
+  const periodo = texto.match(/\b(\d+)\s*(mes(?:es)?|anos?)\b/);
+  if (/consegue|transfer|pagar|moviment|registrar|excluir|editar|investir/.test(texto)) {
+    return prefixo + 'Posso mostrar o resumo do mês, os maiores gastos, os limites e o progresso das metas. Também calculo projeções de economia. Movimentações bancárias e alterações nos dados ficam fora do chat.';
+  }
+  if (aporte && /economiz|guard|separ|reserv/.test(texto)) {
+    const valor = Number(aporte[1].replace(/\./g, '').replace(',', '.'));
+    if (periodo && Number.isFinite(valor)) {
+      const meses = Number(periodo[1]) * (periodo[2].startsWith('ano') ? 12 : 1);
+      if (Number.isSafeInteger(meses) && meses > 0 && Number.isSafeInteger(Math.round(valor * meses * 100))) {
+        return prefixo + `Guardando ${brl(valor)} por mês durante ${meses} ${meses === 1 ? 'mês' : 'meses'}, você junta ${brl(valor * meses)}, sem considerar rendimentos.`;
+      }
+    }
+  }
+  if (/meta|objetivo/.test(texto)) {
+    const linhas = r.metas.map((m) => `${m.nome}: ${brl(m.valorAtual)} de ${brl(m.valorAlvo)} guardados (${m.progresso}%).`);
+    return prefixo + (linhas.join('\n') || 'Cadastre uma meta para acompanhar seu progresso.');
+  }
+  if (/orcament|limite/.test(texto)) {
+    const linhas = r.orcamentos.map((o) => `${o.categoria}: ${brl(o.gasto)} de ${brl(o.limite)} (${o.pct}% usado).`);
+    return prefixo + (linhas.join('\n') || 'Defina limites de gasto por categoria no painel para acompanhar seu orçamento.');
+  }
+  if (/gasto|gastando|despesa|categoria/.test(texto)) {
+    const linhas = r.categorias.slice(0, 3).map((c) => `${c.nome}: ${brl(c.valor)} neste mês.`);
+    return prefixo + (linhas.join('\n') || 'Você ainda não tem despesas registradas neste mês.');
+  }
+  if (/financ|saldo|receita|mes|resumo/.test(texto)) {
+    return prefixo + `Neste mês, suas receitas somam ${brl(r.receitasMes)} e suas despesas somam ${brl(r.despesasMes)}. O resultado do mês é ${brl(r.economizadoMes)} e o saldo acumulado é ${brl(r.saldoTotal)}.`;
+  }
+  return prefixo + 'Experimente perguntar sobre seu saldo, maiores gastos, orçamentos e metas. Para uma simulação, diga quanto pretende guardar por mês e por quanto tempo.';
 }
 
 // Insights para o dashboard — tenta a IA; se não der, usa regras locais
@@ -97,10 +153,11 @@ ${resumoParaTexto(resumo, nomeUsuario)}`,
             ],
           },
         ],
-        config: { temperature: 0.5, maxOutputTokens: 800, responseMimeType: 'application/json' },
+        config: { maxOutputTokens: 800, responseMimeType: 'application/json' },
       });
       const insights = JSON.parse(resposta.text);
-      if (Array.isArray(insights) && insights.length) {
+      if (Array.isArray(insights) && insights.length && insights.every((i) =>
+        i && typeof i.titulo === 'string' && typeof i.texto === 'string' && typeof i.acao === 'string')) {
         return { origem: 'ia', insights: insights.slice(0, 3) };
       }
     } catch (err) {
@@ -144,9 +201,9 @@ ${resumoParaTexto(resumo, nomeUsuario)}`,
             ],
           },
         ],
-        config: { temperature: 0.4, maxOutputTokens: 1200 },
+        config: { maxOutputTokens: 1200 },
       });
-      if (resposta.text) return { origem: 'ia', relatorio: resposta.text.trim() };
+      if (resposta.text?.trim()) return { origem: 'ia', relatorio: resposta.text.trim() };
     } catch (err) {
       console.error('Falha ao gerar relatório com IA, usando regras locais:', err.message);
     }
@@ -156,7 +213,6 @@ ${resumoParaTexto(resumo, nomeUsuario)}`,
 
 // Fallback: relatório montado por regras simples (funciona sem chave de IA)
 function relatorioPorRegras(r, mesAtual) {
-  const brl = (v) => 'R$ ' + v.toFixed(2).replace('.', ',');
   const blocos = [];
 
   blocos.push(
@@ -203,7 +259,6 @@ function relatorioPorRegras(r, mesAtual) {
 // Fallback: insights calculados por regras simples (funciona sem chave de IA)
 function insightsPorRegras(r) {
   const insights = [];
-  const brl = (v) => 'R$ ' + v.toFixed(2).replace('.', ',');
 
   if (r.totalTransacoes === 0) {
     return [

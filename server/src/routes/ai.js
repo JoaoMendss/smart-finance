@@ -2,7 +2,7 @@ import { Router } from 'express';
 import Chat from '../models/Chat.js';
 import { autenticar } from '../middleware/auth.js';
 import { montarResumoFinanceiro } from '../services/resumo.js';
-import { conversar, gerarInsights, gerarRelatorio, iaDisponivel } from '../services/ia.js';
+import { conversar, ErroGemini, gerarInsights, gerarRelatorio, iaDisponivel } from '../services/ia.js';
 
 const router = Router();
 router.use(autenticar);
@@ -26,25 +26,24 @@ router.get('/chat', async (req, res, next) => {
 router.post('/chat', async (req, res, next) => {
   try {
     const { mensagem } = req.body;
-    if (!mensagem || !mensagem.trim()) return res.status(400).json({ erro: 'Mensagem vazia' });
+    if (typeof mensagem !== 'string' || !mensagem.trim()) return res.status(400).json({ erro: 'Mensagem vazia' });
     if (mensagem.length > 2000) return res.status(400).json({ erro: 'Mensagem muito longa (máx. 2000 caracteres)' });
 
-    let chat = await Chat.findOne({ usuario: req.usuario._id });
-    if (!chat) chat = new Chat({ usuario: req.usuario._id, mensagens: [] });
-
+    const usuario = req.usuario._id;
+    const chat = await Chat.findOne({ usuario });
     const resumo = await montarResumoFinanceiro(req.usuario._id);
-    const resposta = await conversar(resumo, req.usuario.nome, chat.mensagens, mensagem.trim());
-
-    chat.mensagens.push({ papel: 'usuario', conteudo: mensagem.trim() });
-    chat.mensagens.push({ papel: 'assistente', conteudo: resposta });
-    // Mantém apenas as últimas 100 mensagens
-    if (chat.mensagens.length > 100) chat.mensagens = chat.mensagens.slice(-100);
-    await chat.save();
+    const resposta = await conversar(resumo, req.usuario.nome, chat?.mensagens || [], mensagem.trim());
+    await Chat.updateOne({ usuario }, {
+      $push: { mensagens: { $each: [
+        { papel: 'usuario', conteudo: mensagem.trim() },
+        { papel: 'assistente', conteudo: resposta },
+      ], $slice: -100 } },
+    }, { upsert: true });
 
     res.json({ resposta });
   } catch (err) {
-    console.error('Erro no chat de IA:', err.message);
-    res.status(502).json({ erro: 'O assistente está indisponível no momento. Tente novamente em instantes.' });
+    if (err instanceof ErroGemini) return res.status(err.status).json({ erro: err.message });
+    next(err);
   }
 });
 
