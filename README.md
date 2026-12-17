@@ -18,7 +18,7 @@ O diferencial é o **Fin**, um assistente de inteligência artificial que analis
 - **Responsivo** — no celular, a navegação vira uma barra inferior estilo aplicativo
 - **Autenticação** — cadastro/login com e-mail e senha ou com conta Google
 - **Perfil e privacidade (LGPD)** — edite seu nome, troque ou defina senha e exclua a conta com todos os dados de forma permanente, em conformidade com a Lei Geral de Proteção de Dados
-- **Modo sem IA** — se a chave do Gemini não estiver configurada, o sistema continua funcionando com insights baseados em regras (a demonstração nunca quebra)
+- **Modo local do Fin** — sem chave do Gemini, o chat responde a perguntas sobre saldo, gastos, orçamentos e metas e calcula projeções simples. Insights e relatórios também são calculados localmente.
 
 ## 🛠 Tecnologias
 
@@ -27,7 +27,7 @@ O diferencial é o **Fin**, um assistente de inteligência artificial que analis
 | Front-end | React 18 (JavaScript) + Vite + CSS puro |
 | Back-end | Node.js + Express |
 | Banco de dados | MongoDB (Mongoose) |
-| IA | Google Gemini (`gemini-2.5-flash`, camada gratuita) |
+| IA | Google Gemini (`gemini-3.5-flash-lite`, camada gratuita) |
 | Autenticação | JWT + bcrypt + Google Identity Services |
 
 ## 📁 Estrutura
@@ -53,7 +53,7 @@ smart-finance/
 
 ### Pré-requisitos
 
-- [Node.js](https://nodejs.org) 18 ou superior
+- [Node.js](https://nodejs.org) 20 ou superior
 - MongoDB (veja opções abaixo)
 
 ### 1. MongoDB
@@ -65,6 +65,8 @@ Escolha **uma** das opções:
 2. Durante a instalação, marque a opção de rodar como serviço do Windows
 3. Pronto — o servidor usa `mongodb://127.0.0.1:27017/smart-finance` por padrão
 
+No Windows também dá para usar o ZIP do [MongoDB Community](https://www.mongodb.com/pt-br/docs/v8.0/tutorial/install-mongodb-on-windows-zip/). Extraia o `mongod.exe` para `.local/mongod.exe` dentro do projeto. O comando `npm run dev` inicia o banco nesse caso e salva os dados em `.local/data`.
+
 **Opção B — MongoDB Atlas (nuvem, grátis):**
 1. Crie uma conta em [mongodb.com/atlas](https://www.mongodb.com/atlas) e um cluster gratuito (M0)
 2. Em *Database Access*, crie um usuário com senha
@@ -74,27 +76,19 @@ Escolha **uma** das opções:
    MONGODB_URI=mongodb+srv://usuario:senha@cluster.xxxxx.mongodb.net/smart-finance
    ```
 
-### 2. Back-end (API)
+### 2. Aplicação
+
+Na raiz do projeto:
 
 ```bash
-cd server
-npm install
+npm ci --prefix server
+npm ci --prefix client
 npm run dev
 ```
 
-A API sobe em `http://localhost:5000`. Na primeira vez, copie `.env.example` para `.env` (o projeto já vem com um `.env` pronto para desenvolvimento local).
+Abra [localhost:5173](http://localhost:5173) no navegador. A API fica em `127.0.0.1:5000`. Na primeira execução, o comando cria `server/.env` com uma chave JWT aleatória se o arquivo estiver ausente.
 
-### 3. Front-end
-
-Em outro terminal:
-
-```bash
-cd client
-npm install
-npm run dev
-```
-
-Abra `http://localhost:5173` no navegador.
+Para iniciar as partes separadamente, configure `server/.env` a partir de `server/.env.example`. Use `npm run dev --prefix server` em um terminal e `npm run dev --prefix client` em outro.
 
 ## 🔑 Configurações opcionais
 
@@ -110,7 +104,7 @@ O sistema funciona sem essas chaves, mas com elas fica completo:
    ```
 4. Reinicie o servidor
 
-Sem a chave, o painel usa insights baseados em regras e o chat exibe uma mensagem explicando como ativar o Fin.
+Com a chave, o Fin usa o Gemini para conversar e interpretar perguntas de acompanhamento. O chat exibe um aviso se o serviço falhar. Sem a chave, o Fin identifica o modo local nas respostas. O painel e o relatório também podem usar regras com os dados cadastrados.
 
 ### Ativar o login com Google
 
