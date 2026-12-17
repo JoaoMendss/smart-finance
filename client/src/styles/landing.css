@@ -171,11 +171,13 @@
 @media (max-width: 640px) {
   .lp-wrap { padding: 0 16px; }
 
-  /* Navbar — encolhe logo, esconde "Entrar", reduz altura */
+  /* Navbar em telas estreitas */
   .lp-nav .lp-wrap { height: 54px; }
-  .lp-brand svg { height: 26px; width: auto; }
-  .lp-navbtns { gap: 8px; }
-  .lp-navbtns .btn-fantasma { display: none; }
+  .lp-brand .marca { font-size: 14px; }
+  .lp-brand .marca img { width: 25px; height: 25px; }
+  .lp-navbtns { gap: 4px; }
+  .lp-navbtns .btn { padding: 7px 8px; white-space: nowrap; }
+  .lp-navbtns .lp-nav-avatar { display: none; }
 
   /* Hero */
   .lp-hero { padding: 52px 0 20px; }
@@ -216,4 +218,9 @@
   /* Rodapé */
   .lp-foot .lp-wrap { flex-direction: column; gap: 14px; text-align: center; }
   .lp-foot .lp-links { justify-content: center; }
+}
+
+@media (max-width: 360px) {
+  .lp-nav .lp-wrap { padding-inline: 10px; }
+  .lp-navbtns .btn { font-size: 11px; }
 }

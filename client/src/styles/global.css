@@ -51,7 +51,6 @@ body {
   color: var(--text);
   font-family: var(--fonte-texto);
   -webkit-font-smoothing: antialiased;
-  transition: background 0.25s, color 0.25s;
 }
 
 /* Botão de alternar tema */
@@ -80,6 +79,17 @@ body {
 
 a { color: inherit; }
 button { font-family: var(--fonte-texto); }
+
+.marca {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.42em;
+  font: 700 calc(var(--altura-marca) * 0.48)/1 var(--fonte-disp);
+  letter-spacing: -0.035em;
+  white-space: nowrap;
+}
+.marca-finance { color: var(--em-escuro); }
+.auth-lado .marca-finance { color: #3ad39c; }
 
 /* ===== Botões ===== */
 .btn {

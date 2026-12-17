@@ -2,7 +2,7 @@ import { NavLink, Outlet, Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import { iniciais } from '../utils/formato.js';
 import Icone from '../components/Icones.jsx';
-import { IconeMarca } from '../components/LogoMarca.jsx';
+import { LogoMarca } from '../components/LogoMarca.jsx';
 import BotaoTema from '../components/BotaoTema.jsx';
 import '../styles/app.css';
 
@@ -22,8 +22,7 @@ export default function AppLayout() {
     <div className="app-shell">
       <aside className="app-side">
         <Link to="/" className="app-brand">
-          <IconeMarca size={28} />
-          Smart Finance
+          <LogoMarca height={32} />
         </Link>
         <nav className="app-navcol">
           {ITENS.map((item) => (
