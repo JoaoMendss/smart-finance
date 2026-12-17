@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import Modal from './Modal.jsx';
 import { api } from '../api.js';
-import { hojeISO } from '../utils/formato.js';
+import { hojeISO, lerValor } from '../utils/formato.js';
 
 const CATEGORIAS_DESPESA = ['Alimentação', 'Moradia', 'Transporte', 'Saúde', 'Educação', 'Lazer', 'Compras', 'Assinaturas', 'Outros'];
 const CATEGORIAS_RECEITA = ['Salário', 'Freelance', 'Investimentos', 'Outros'];
@@ -13,18 +13,19 @@ export default function FormTransacao({ transacao, aoFechar, aoSalvar }) {
   const [descricao, setDescricao] = useState(transacao?.descricao || '');
   const [categoria, setCategoria] = useState(transacao?.categoria || '');
   const [valor, setValor] = useState(transacao ? String(transacao.valor) : '');
-  const [data, setData] = useState(transacao ? new Date(transacao.data).toISOString().slice(0, 10) : hojeISO());
+  const [data, setData] = useState(transacao ? hojeISO(new Date(transacao.data)) : hojeISO());
   const [recorrente, setRecorrente] = useState(Boolean(transacao?.recorrente));
   const [erro, setErro] = useState('');
   const [enviando, setEnviando] = useState(false);
 
-  const categorias = tipo === 'despesa' ? CATEGORIAS_DESPESA : CATEGORIAS_RECEITA;
+  const categoriasBase = tipo === 'despesa' ? CATEGORIAS_DESPESA : CATEGORIAS_RECEITA;
+  const categorias = categoria && !categoriasBase.includes(categoria) ? [...categoriasBase, categoria] : categoriasBase;
 
   async function aoEnviar(e) {
     e.preventDefault();
     setErro('');
-    const valorNum = Number(String(valor).replace(',', '.'));
-    if (!valorNum || valorNum <= 0) {
+    const valorNum = lerValor(valor);
+    if (!Number.isFinite(valorNum) || valorNum < 0.01) {
       setErro('Informe um valor maior que zero.');
       return;
     }
@@ -56,14 +57,14 @@ export default function FormTransacao({ transacao, aoFechar, aoSalvar }) {
           <button
             type="button"
             className={'tipo-btn' + (tipo === 'despesa' ? ' despesa-on' : '')}
-            onClick={() => { setTipo('despesa'); setCategoria(''); }}
+            onClick={() => { if (tipo !== 'despesa') { setTipo('despesa'); setCategoria(''); } }}
           >
             − Despesa
           </button>
           <button
             type="button"
             className={'tipo-btn' + (tipo === 'receita' ? ' receita-on' : '')}
-            onClick={() => { setTipo('receita'); setCategoria(''); }}
+            onClick={() => { if (tipo !== 'receita') { setTipo('receita'); setCategoria(''); } }}
           >
             + Receita
           </button>
@@ -102,13 +103,13 @@ export default function FormTransacao({ transacao, aoFechar, aoSalvar }) {
           </div>
         </div>
 
-        <label className="check-linha">
+        {!transacao?.origemRecorrente && <label className="check-linha">
           <input type="checkbox" checked={recorrente} onChange={(e) => setRecorrente(e.target.checked)} />
           <span>
             Repetir todo mês{' '}
             <span className="dim">(lançada automaticamente nos próximos meses)</span>
           </span>
-        </label>
+        </label>}
 
         <div className="modal-acoes">
           <button type="button" className="btn btn-fantasma" onClick={aoFechar}>Cancelar</button>

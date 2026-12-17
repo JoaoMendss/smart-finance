@@ -6,7 +6,7 @@ const budgetSchema = new mongoose.Schema(
   {
     usuario: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, index: true },
     categoria: { type: String, enum: CATEGORIAS, required: true },
-    limite: { type: Number, required: true, min: 1 },
+    limite: { type: Number, required: true, min: 0.01 },
   },
   { timestamps: true }
 );

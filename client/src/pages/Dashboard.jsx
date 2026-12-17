@@ -28,22 +28,28 @@ export default function Dashboard() {
   const [insightAtivo, setInsightAtivo] = useState(0);
   const [modalAberto, setModalAberto] = useState(false);
   const [relatorioAberto, setRelatorioAberto] = useState(false);
-  const [versao, setVersao] = useState(0); // muda a cada recarga para os orçamentos acompanharem
+  const [versao, setVersao] = useState(0);
+  const [abrirLimites, setAbrirLimites] = useState(0);
   const [erro, setErro] = useState('');
 
-  const carregar = useCallback(() => {
-    api.get('/dashboard').then((d) => setResumo(d.resumo)).catch((e) => setErro(e.message));
-    api.get('/ai/insights').then((d) => { setInsights(d); setInsightAtivo(0); }).catch(() => {});
-    setVersao((v) => v + 1);
-  }, []);
+  const carregar = useCallback(() => setVersao((v) => v + 1), []);
 
-  useEffect(() => { carregar(); }, [carregar]);
+  useEffect(() => {
+    const controller = new AbortController();
+    const opcoes = { signal: controller.signal };
+    setErro('');
+    api.get('/dashboard', opcoes).then((d) => setResumo(d.resumo))
+      .catch((e) => { if (e.name !== 'AbortError') setErro(e.message); });
+    api.get('/ai/insights', opcoes).then((d) => { setInsights(d); setInsightAtivo(0); }).catch(() => {});
+    return () => controller.abort();
+  }, [versao]);
 
   if (erro) {
     return (
       <div className="vazio" style={{ marginTop: 60 }}>
         <div className="vazio-ic"><Icone nome="alerta" tam={34} /></div>
         {erro}
+        <div><button className="btn btn-fantasma" onClick={carregar}>Tentar novamente</button></div>
       </div>
     );
   }
@@ -53,6 +59,20 @@ export default function Dashboard() {
   const varDespesas = variacao(resumo.despesasMes, resumo.despesasMesAnterior, true);
   const insight = insights?.insights?.[insightAtivo];
   const mesAtual = new Date().toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
+
+  function executarInsight() {
+    if (insights.origem === 'ia') return navegar('/app/assistente');
+    switch (insight.acao) {
+      case 'Adicionar transação': return setModalAberto(true);
+      case 'Criar meta': return navegar('/app/metas?nova=1');
+      case 'Ver metas':
+      case 'Ver meta': return navegar('/app/metas');
+      case 'Ver transações': return navegar('/app/transacoes');
+      case 'Analisar categoria': return navegar('/app/transacoes?' + new URLSearchParams({ categoria: resumo.categorias[0]?.nome || '' }));
+      case 'Planejar orçamento': return setAbrirLimites((n) => n + 1);
+      default: return navegar('/app/assistente');
+    }
+  }
 
   return (
     <div>
@@ -117,7 +137,7 @@ export default function Dashboard() {
         </div>
       </div>
 
-      <Orcamentos versao={versao} />
+      <Orcamentos versao={versao} abrirLimites={abrirLimites} aoSalvar={carregar} />
 
       {insight && (
         <div className="ia-destaque">
@@ -128,8 +148,8 @@ export default function Dashboard() {
             </div>
             <div className="ia-b">{insight.texto}</div>
             <div className="ia-btns">
-              <button className="btn btn-primario btn-pq" onClick={() => navegar('/app/assistente')}>
-                {insight.acao || 'Conversar com o Fin'}
+              <button className="btn btn-primario btn-pq" onClick={executarInsight}>
+                {insights.origem === 'ia' ? 'Conversar com o Fin' : insight.acao || 'Conversar com o Fin'}
               </button>
               {insights.insights.length > 1 && (
                 <button

@@ -3,6 +3,8 @@ import Budget from '../models/Budget.js';
 import Transaction from '../models/Transaction.js';
 import { autenticar } from '../middleware/auth.js';
 import { CATEGORIAS } from '../constants.js';
+import { limitesMes, valorMonetario } from '../validacao.js';
+import { processarRecorrentes } from '../services/recorrentes.js';
 
 const router = Router();
 router.use(autenticar);
@@ -10,12 +12,11 @@ router.use(autenticar);
 // GET /api/budgets — orçamentos do usuário com o gasto do mês atual em cada categoria
 router.get('/', async (req, res, next) => {
   try {
-    const agora = new Date();
-    const inicioMes = new Date(agora.getFullYear(), agora.getMonth(), 1);
+    await processarRecorrentes(req.usuario._id);
     const [orcamentos, gastos] = await Promise.all([
       Budget.find({ usuario: req.usuario._id }).sort({ categoria: 1 }),
       Transaction.aggregate([
-        { $match: { usuario: req.usuario._id, tipo: 'despesa', data: { $gte: inicioMes } } },
+        { $match: { usuario: req.usuario._id, tipo: 'despesa', data: limitesMes() } },
         { $group: { _id: '$categoria', total: { $sum: '$valor' } } },
       ]),
     ]);
@@ -37,17 +38,14 @@ router.get('/', async (req, res, next) => {
 router.put('/', async (req, res, next) => {
   try {
     const { categoria, limite } = req.body;
-    const valor = Number(limite);
     if (!CATEGORIAS.includes(categoria)) return res.status(400).json({ erro: 'Categoria inválida' });
-    if (!valor || valor <= 0) return res.status(400).json({ erro: 'Informe um limite maior que zero' });
     const orcamento = await Budget.findOneAndUpdate(
       { usuario: req.usuario._id, categoria },
-      { limite: Number(valor.toFixed(2)) },
+      { limite: valorMonetario(limite) },
       { new: true, upsert: true, runValidators: true }
     );
     res.json({ orcamento });
   } catch (err) {
-    err.status = 400;
     next(err);
   }
 });

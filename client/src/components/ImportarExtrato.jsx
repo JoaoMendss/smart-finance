@@ -17,8 +17,15 @@ export default function ImportarExtrato({ aoFechar, aoImportar }) {
     setErro('');
     setAnalise(null);
     try {
-      const texto = await arquivo.text();
+      const bytes = await arquivo.arrayBuffer();
+      let texto;
+      try {
+        texto = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+      } catch {
+        texto = new TextDecoder('windows-1252').decode(bytes);
+      }
       const resultado = interpretarExtrato(texto);
+      if (resultado.transacoes.length > 2000) throw new Error('Divida o extrato em arquivos de até 2000 transações.');
       setAnalise({ ...resultado, nomeArquivo: arquivo.name });
     } catch (err) {
       setErro(err.message);
@@ -97,9 +104,9 @@ export default function ImportarExtrato({ aoFechar, aoImportar }) {
           </div>
 
           <div className="modal-acoes">
-            <button type="button" className="btn btn-fantasma" onClick={() => setAnalise(null)}>Trocar arquivo</button>
+            <button type="button" className="btn btn-fantasma" onClick={() => setAnalise(null)} disabled={enviando}>Trocar arquivo</button>
             <button type="button" className="btn btn-primario" onClick={importar} disabled={enviando}>
-              {enviando ? <span className="girando" /> : `Importar ${analise.transacoes.length} transações`}
+              {enviando ? <span className="girando" /> : analise.transacoes.length === 1 ? 'Importar 1 transação' : `Importar ${analise.transacoes.length} transações`}
             </button>
           </div>
         </>

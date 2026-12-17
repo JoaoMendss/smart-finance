@@ -1,25 +1,27 @@
 import Transaction from '../models/Transaction.js';
 import Goal from '../models/Goal.js';
 import Budget from '../models/Budget.js';
+import { processarRecorrentes } from './recorrentes.js';
 
 // Monta o retrato financeiro do usuário: usado pelo dashboard e como contexto da IA
 export async function montarResumoFinanceiro(usuarioId) {
   const agora = new Date();
   const inicioMes = new Date(agora.getFullYear(), agora.getMonth(), 1);
+  const fimMes = new Date(agora.getFullYear(), agora.getMonth() + 1, 1);
   const inicioMesAnterior = new Date(agora.getFullYear(), agora.getMonth() - 1, 1);
   const inicio6Meses = new Date(agora.getFullYear(), agora.getMonth() - 5, 1);
 
-  const [transacoes6m, metas, budgets] = await Promise.all([
-    Transaction.find({ usuario: usuarioId, data: { $gte: inicio6Meses } }).sort({ data: -1 }),
+  await processarRecorrentes(usuarioId);
+  const [todas, metas, budgets] = await Promise.all([
+    Transaction.find({ usuario: usuarioId }).sort({ data: -1, createdAt: -1 }),
     Goal.find({ usuario: usuarioId }),
     Budget.find({ usuario: usuarioId }).sort({ categoria: 1 }),
   ]);
 
-  const todas = await Transaction.find({ usuario: usuarioId });
-
   let saldoTotal = 0;
   for (const t of todas) saldoTotal += t.tipo === 'receita' ? t.valor : -t.valor;
 
+  const transacoes6m = todas.filter((t) => t.data >= inicio6Meses && t.data < fimMes);
   const doMes = transacoes6m.filter((t) => t.data >= inicioMes);
   const doMesAnterior = transacoes6m.filter((t) => t.data >= inicioMesAnterior && t.data < inicioMes);
 
@@ -81,9 +83,9 @@ export async function montarResumoFinanceiro(usuarioId) {
       valorAlvo: m.valorAlvo,
       valorAtual: m.valorAtual,
       prazo: m.prazo,
-      progresso: Math.min(100, Math.round((m.valorAtual / m.valorAlvo) * 100)),
+      progresso: m.valorAtual >= m.valorAlvo ? 100 : Math.min(99, Math.round((m.valorAtual / m.valorAlvo) * 100)),
     })),
-    ultimasTransacoes: transacoes6m.slice(0, 8).map((t) => ({
+    ultimasTransacoes: todas.slice(0, 8).map((t) => ({
       id: t._id,
       tipo: t.tipo,
       descricao: t.descricao,

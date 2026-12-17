@@ -1,6 +1,6 @@
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useRef, useState, useCallback } from 'react';
 import { api } from '../api.js';
-import { moeda } from '../utils/formato.js';
+import { lerValor, moeda } from '../utils/formato.js';
 import Modal from './Modal.jsx';
 import Icone, { ICONE_CATEGORIA } from './Icones.jsx';
 
@@ -13,47 +13,65 @@ function classeBarra(pct) {
 }
 
 // Card de orçamentos do dashboard: barras de limite x gasto por categoria
-export default function Orcamentos({ versao = 0 }) {
+export default function Orcamentos({ versao, abrirLimites, aoSalvar }) {
   const [orcamentos, setOrcamentos] = useState(null);
   const [editando, setEditando] = useState(false);
   const [valores, setValores] = useState({});
   const [erro, setErro] = useState('');
   const [salvando, setSalvando] = useState(false);
+  const [erroCarga, setErroCarga] = useState('');
+  const ultimaAbertura = useRef(0);
 
   const carregar = useCallback(() => {
-    api.get('/budgets').then((d) => setOrcamentos(d.orcamentos)).catch(() => setOrcamentos([]));
+    setErroCarga('');
+    api.get('/budgets').then((d) => setOrcamentos(d.orcamentos)).catch((e) => setErroCarga(e.message));
   }, []);
 
   // Recarrega também quando o dashboard registra uma nova transação (versao muda)
   useEffect(() => { carregar(); }, [carregar, versao]);
 
-  function abrirEdicao() {
+  const abrirEdicao = useCallback(() => {
     const atual = {};
     for (const o of orcamentos || []) atual[o.categoria] = String(o.limite);
     setValores(atual);
     setErro('');
     setEditando(true);
-  }
+  }, [orcamentos]);
+
+  useEffect(() => {
+    if (orcamentos && abrirLimites !== ultimaAbertura.current) {
+      ultimaAbertura.current = abrirLimites;
+      abrirEdicao();
+    }
+  }, [abrirEdicao, abrirLimites, orcamentos]);
 
   async function salvar(e) {
     e.preventDefault();
     setErro('');
+    const limites = CATEGORIAS_DESPESA.map((categoria) => {
+      const bruto = (valores[categoria] || '').trim();
+      return { categoria, limite: bruto ? lerValor(bruto) : null };
+    });
+    const invalido = limites.find(({ limite }) => limite !== null && (!Number.isFinite(limite) || limite < 0.01));
+    if (invalido) {
+      setErro(`Informe um limite válido para ${invalido.categoria} ou deixe o campo em branco.`);
+      return;
+    }
     setSalvando(true);
     try {
-      const existentes = new Set((orcamentos || []).map((o) => o.categoria));
-      for (const categoria of CATEGORIAS_DESPESA) {
-        const bruto = String(valores[categoria] ?? '').trim();
-        const limite = Number(bruto.replace(',', '.'));
-        if (bruto && limite > 0) {
+      const existentes = new Map(orcamentos.map((o) => [o.categoria, o.limite]));
+      for (const { categoria, limite } of limites) {
+        if (limite !== null && limite !== existentes.get(categoria)) {
           await api.put('/budgets', { categoria, limite });
-        } else if (existentes.has(categoria)) {
+        } else if (limite === null && existentes.has(categoria)) {
           await api.delete(`/budgets/${encodeURIComponent(categoria)}`);
         }
       }
       setEditando(false);
-      carregar();
+      aoSalvar();
     } catch (err) {
       setErro(err.message);
+      carregar();
     } finally {
       setSalvando(false);
     }
@@ -68,7 +86,9 @@ export default function Orcamentos({ versao = 0 }) {
         </button>
       </div>
 
-      {!orcamentos ? (
+      {erroCarga ? (
+        <div className="erro-msg">{erroCarga} <button className="veja-tudo" onClick={carregar}>Tentar novamente</button></div>
+      ) : !orcamentos ? (
         <div className="centro-pagina" style={{ minHeight: 80 }}><span className="girando" /></div>
       ) : orcamentos.length === 0 ? (
         <div className="vazio" style={{ padding: '26px 20px' }}>
@@ -93,7 +113,8 @@ export default function Orcamentos({ versao = 0 }) {
                   <div className={'orc-fill ' + classeBarra(pct)} style={{ width: Math.min(100, pct) + '%' }} />
                 </div>
                 <div className={'orc-pct ' + (pct >= 100 ? 'neg' : pct >= 75 ? 'orc-pct-atencao' : 'dim')}>
-                  {pct >= 100 ? `Limite estourado (${pct}%)` : `${pct}% usado`}
+                  {o.gasto > o.limite ? `Limite estourado (${pct}%)`
+                    : o.gasto === o.limite ? 'Limite atingido (100%)' : `${Math.min(99, pct)}% usado`}
                 </div>
               </div>
             );

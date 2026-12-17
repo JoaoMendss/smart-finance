@@ -32,20 +32,15 @@ function analisarCSV(texto, separador) {
     }
   }
   linha.push(celula);
+  if (dentroAspas) throw new Error('O CSV contém um campo entre aspas que não foi fechado.');
   if (linha.some((v) => v.trim() !== '')) linhas.push(linha);
   return linhas;
 }
 
 // Detecta o separador mais frequente na primeira linha (fora de aspas)
-function detectarSeparador(texto) {
-  const primeiraLinha = texto.slice(0, texto.indexOf('\n') === -1 ? texto.length : texto.indexOf('\n'));
-  const contar = (sep) => primeiraLinha.split(sep).length;
-  return contar(';') >= contar(',') ? ';' : ',';
-}
-
 // "1.234,56" | "-R$ 48,40" | "1234.56" → número
 function interpretarValor(bruto) {
-  let s = String(bruto).trim().replace(/r\$\s?/i, '').replace(/\s/g, '');
+  let s = String(bruto).trim().replace(/r\$\s?/i, '').replace(/\s/g, '').replace(/^\((.+)\)$/, '-$1');
   if (!s) return NaN;
   const temVirgula = s.includes(',');
   const temPonto = s.includes('.');
@@ -56,19 +51,18 @@ function interpretarValor(bruto) {
   } else if (temVirgula) {
     s = s.replace(',', '.');
   }
-  return Number(s);
+  return /^[+-]?\d+(?:\.\d+)?$/.test(s) ? Number(s) : NaN;
 }
 
 // "25/12/2025" | "2025-12-25" → "2025-12-25" (ou null)
 function interpretarData(bruto) {
   const s = String(bruto).trim();
-  let m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
-  if (m) return `${m[1]}-${m[2]}-${m[3]}`;
-  m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
-  if (m) return `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
-  m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2})$/);
-  if (m) return `20${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
-  return null;
+  const iso = s.match(/^(\d{4}-\d{2}-\d{2})(?:$|[T ])/);
+  const br = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4}|\d{2})(?:$|\s)/);
+  const data = iso?.[1] || (br && `${br[3].length === 2 ? '20' + br[3] : br[3]}-${br[2].padStart(2, '0')}-${br[1].padStart(2, '0')}`);
+  if (!data) return null;
+  const valor = new Date(data + 'T00:00:00Z');
+  return Number.isFinite(valor.valueOf()) && valor.toISOString().slice(0, 10) === data ? data : null;
 }
 
 // Regras simples de categorização por palavra-chave na descrição
@@ -98,14 +92,19 @@ export function categorizar(descricao, tipo) {
   return 'Outros';
 }
 
-const COLUNAS_DATA = ['data', 'date', 'dt lancamento', 'data lancamento', 'data da compra'];
+const COLUNAS_DATA = ['data', 'date', 'dt lancamento', 'data lancamento', 'data do lancamento', 'data da compra'];
 const COLUNAS_VALOR = ['valor', 'amount', 'montante', 'value', 'valor (r$)'];
 const COLUNAS_DESC = ['descricao', 'historico', 'title', 'titulo', 'lancamento', 'estabelecimento', 'description', 'memo', 'identificacao'];
 const COLUNAS_TIPO = ['tipo', 'type'];
 const COLUNAS_CATEGORIA = ['categoria', 'category'];
 
 function acharColuna(cabecalho, candidatos) {
-  return cabecalho.findIndex((c) => candidatos.includes(normalizar(c).trim()));
+  const colunas = cabecalho.map((c) => normalizar(c).trim());
+  for (const candidato of candidatos) {
+    const indice = colunas.indexOf(candidato);
+    if (indice !== -1) return indice;
+  }
+  return -1;
 }
 
 /**
@@ -113,9 +112,12 @@ function acharColuna(cabecalho, candidatos) {
  * Retorna { transacoes, ignoradas } ou lança Error com mensagem amigável.
  */
 export function interpretarExtrato(texto) {
-  const separador = detectarSeparador(texto);
-  const linhas = analisarCSV(texto.replace(/^﻿/, ''), separador);
-  if (linhas.length < 2) throw new Error('O arquivo precisa ter um cabeçalho e ao menos uma linha de dados.');
+  const limpo = texto.replace(/^\uFEFF/, '');
+  const opcoes = [';', ',', '\t'].map((sep) => analisarCSV(limpo, sep));
+  const linhas = opcoes.find(([colunas]) => colunas && acharColuna(colunas, COLUNAS_DATA) >= 0
+    && acharColuna(colunas, COLUNAS_VALOR) >= 0)
+    || opcoes.find(([colunas]) => colunas?.length >= 3);
+  if (!linhas?.length) throw new Error('O arquivo precisa ter colunas de data, valor e descrição.');
 
   const cabecalho = linhas[0];
   let colData = acharColuna(cabecalho, COLUNAS_DATA);
@@ -123,20 +125,22 @@ export function interpretarExtrato(texto) {
   let colDesc = acharColuna(cabecalho, COLUNAS_DESC);
   const colTipo = acharColuna(cabecalho, COLUNAS_TIPO);
   const colCategoria = acharColuna(cabecalho, COLUNAS_CATEGORIA);
+  const cartaoNubank = cabecalho.map((c) => normalizar(c).trim()).join(',') === 'date,title,amount';
   let dados = linhas.slice(1);
 
   // Sem cabeçalho reconhecível: tenta deduzir pelas próprias células (data, valor, descrição)
   if (colData === -1 || colValor === -1) {
     const amostra = linhas[0];
     colData = amostra.findIndex((c) => interpretarData(c));
-    colValor = amostra.findIndex((c, i) => i !== colData && !isNaN(interpretarValor(c)) && interpretarValor(c) !== 0);
-    colDesc = amostra.length - 1 === colValor ? amostra.length - 2 : amostra.length - 1;
+    colValor = amostra.findIndex((c, i) => i !== colData && Number.isFinite(interpretarValor(c)));
+    colDesc = amostra.findIndex((c, i) => i !== colData && i !== colValor && c.trim());
     dados = linhas;
-    if (colData === -1 || colValor === -1) {
+    if (colData === -1 || colValor === -1 || colDesc === -1) {
       throw new Error('Não reconheci as colunas do arquivo. Ele precisa ter colunas de data, valor e descrição.');
     }
   }
-  if (colDesc === -1) colDesc = colValor === cabecalho.length - 1 ? 0 : cabecalho.length - 1;
+  if (colDesc === -1) colDesc = cabecalho.findIndex((c, i) => i !== colData && i !== colValor && i !== colTipo && i !== colCategoria);
+  if (colDesc === -1) throw new Error('Não encontrei a coluna de descrição.');
 
   const transacoes = [];
   let ignoradas = 0;
@@ -146,14 +150,15 @@ export function interpretarExtrato(texto) {
     const valorBruto = interpretarValor(linha[colValor]);
     const descricao = String(linha[colDesc] || '').trim().slice(0, 120);
 
-    if (!data || isNaN(valorBruto) || valorBruto === 0 || !descricao) { ignoradas++; continue; }
+    if (!data || !Number.isFinite(valorBruto) || Math.abs(valorBruto) < 0.005 || !descricao) { ignoradas++; continue; }
 
     let tipo;
     if (colTipo !== -1 && linha[colTipo]) {
       const t = normalizar(linha[colTipo]);
       tipo = t.includes('receita') || t.includes('credit') || t.includes('entrada') ? 'receita' : 'despesa';
     } else {
-      tipo = valorBruto < 0 ? 'despesa' : 'receita';
+      const despesa = cartaoNubank ? valorBruto > 0 : valorBruto < 0;
+      tipo = despesa ? 'despesa' : 'receita';
     }
 
     const categoria = colCategoria !== -1 && linha[colCategoria]

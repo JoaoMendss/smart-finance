@@ -1,6 +1,7 @@
 import { useEffect, useState, useCallback } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { api } from '../api.js';
-import { moeda } from '../utils/formato.js';
+import { hojeISO, lerValor, moeda } from '../utils/formato.js';
 import Modal from '../components/Modal.jsx';
 import Icone, { ICONES_META, iconeMeta } from '../components/Icones.jsx';
 
@@ -10,16 +11,21 @@ function FormMeta({ meta, aoFechar, aoSalvar }) {
   const [icone, setIcone] = useState(meta ? iconeMeta(meta.icone) : 'alvo');
   const [valorAlvo, setValorAlvo] = useState(meta ? String(meta.valorAlvo) : '');
   const [valorAtual, setValorAtual] = useState('');
-  const [prazo, setPrazo] = useState(meta?.prazo ? new Date(meta.prazo).toISOString().slice(0, 10) : '');
+  const [prazo, setPrazo] = useState(meta?.prazo ? hojeISO(new Date(meta.prazo)) : '');
   const [erro, setErro] = useState('');
   const [enviando, setEnviando] = useState(false);
 
   async function aoEnviar(e) {
     e.preventDefault();
     setErro('');
-    const alvo = Number(String(valorAlvo).replace(',', '.'));
-    if (!alvo || alvo <= 0) {
+    const alvo = lerValor(valorAlvo);
+    const inicial = lerValor(valorAtual.trim() || '0');
+    if (!Number.isFinite(alvo) || alvo < 0.01) {
       setErro('Informe o valor da meta.');
+      return;
+    }
+    if (!Number.isFinite(inicial) || inicial < 0) {
+      setErro('Informe um valor já guardado válido.');
       return;
     }
     setEnviando(true);
@@ -29,7 +35,7 @@ function FormMeta({ meta, aoFechar, aoSalvar }) {
       } else {
         await api.post('/goals', {
           nome, icone, valorAlvo: alvo,
-          valorAtual: Number(String(valorAtual || '0').replace(',', '.')),
+          valorAtual: inicial,
           prazo: prazo || undefined,
         });
       }
@@ -98,8 +104,8 @@ function ModalAporte({ meta, aoFechar, aoSalvar }) {
 
   async function aoEnviar(e) {
     e.preventDefault();
-    const v = Number(String(valor).replace(',', '.'));
-    if (!v || v <= 0) {
+    const v = lerValor(valor);
+    if (!Number.isFinite(v) || v < 0.01) {
       setErro('Informe um valor maior que zero.');
       return;
     }
@@ -136,11 +142,13 @@ function ModalAporte({ meta, aoFechar, aoSalvar }) {
 }
 
 export default function Metas() {
+  const [params, setParams] = useSearchParams();
   const [metas, setMetas] = useState(null);
   const [modal, setModal] = useState(null); // null | {tipo:'nova'} | {tipo:'editar', meta} | {tipo:'aporte', meta}
   const [erro, setErro] = useState('');
 
   const carregar = useCallback(() => {
+    setErro('');
     api.get('/goals').then((d) => setMetas(d.metas)).catch((e) => setErro(e.message));
   }, []);
 
@@ -169,7 +177,8 @@ export default function Metas() {
       {erro && <div className="erro-msg" style={{ marginTop: 16 }}>{erro}</div>}
 
       {!metas ? (
-        <div className="centro-pagina" style={{ minHeight: '40vh' }}><span className="girando" /></div>
+        erro ? <button className="btn btn-fantasma" onClick={carregar}>Tentar novamente</button>
+          : <div className="centro-pagina" style={{ minHeight: '40vh' }}><span className="girando" /></div>
       ) : metas.length === 0 ? (
         <div className="card vazio" style={{ marginTop: 20 }}>
           <div className="vazio-ic"><Icone nome="alvo" tam={34} /></div>
@@ -179,8 +188,8 @@ export default function Metas() {
       ) : (
         <div className="metas-grid">
           {metas.map((m) => {
-            const progresso = Math.min(100, Math.round((m.valorAtual / m.valorAlvo) * 100));
-            const concluida = progresso >= 100;
+            const concluida = m.valorAtual >= m.valorAlvo;
+            const progresso = concluida ? 100 : Math.min(99, Math.round((m.valorAtual / m.valorAlvo) * 100));
             return (
               <div className="card meta-card" key={m._id}>
                 <div className="linha-flex">
@@ -216,7 +225,10 @@ export default function Metas() {
         </div>
       )}
 
-      {modal?.tipo === 'nova' && <FormMeta aoFechar={() => setModal(null)} aoSalvar={() => { setModal(null); carregar(); }} />}
+      {(modal?.tipo === 'nova' || params.get('nova') === '1') && <FormMeta
+        aoFechar={() => { setModal(null); setParams({}, { replace: true }); }}
+        aoSalvar={() => { setModal(null); setParams({}, { replace: true }); carregar(); }}
+      />}
       {modal?.tipo === 'editar' && <FormMeta meta={modal.meta} aoFechar={() => setModal(null)} aoSalvar={() => { setModal(null); carregar(); }} />}
       {modal?.tipo === 'aporte' && <ModalAporte meta={modal.meta} aoFechar={() => setModal(null)} aoSalvar={() => { setModal(null); carregar(); }} />}
     </div>

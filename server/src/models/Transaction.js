@@ -10,10 +10,18 @@ const transactionSchema = new mongoose.Schema(
     valor: { type: Number, required: true, min: 0.01 },
     data: { type: Date, required: true, default: Date.now },
     recorrente: { type: Boolean, default: false }, // repete todo mês (lançada automaticamente)
+    diaRecorrencia: Number,
+    ultimoMesRecorrente: Number,
+    origemRecorrente: mongoose.Schema.Types.ObjectId,
+    mesRecorrente: Number,
   },
   { timestamps: true }
 );
 
 transactionSchema.index({ usuario: 1, data: -1 });
+transactionSchema.index(
+  { origemRecorrente: 1, mesRecorrente: 1 },
+  { unique: true, partialFilterExpression: { mesRecorrente: { $exists: true } } },
+);
 
 export default mongoose.model('Transaction', transactionSchema);

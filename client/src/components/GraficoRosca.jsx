@@ -40,7 +40,7 @@ export default function GraficoRosca({ categorias }) {
         </svg>
       </div>
       <div style={{ marginTop: 6 }}>
-        {categorias.slice(0, 6).map((c, i) => (
+        {categorias.map((c, i) => (
           <div className="catrow" key={c.nome}>
             <span className="leg" style={{ fontSize: 12.5 }}>
               <span className="leg-dot" style={{ background: CORES[i % CORES.length] }} />

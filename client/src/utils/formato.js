@@ -4,7 +4,8 @@ export function moeda(valor) {
 }
 
 export function dataCurta(data) {
-  return new Date(data).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' });
+  const civil = /^\d{4}-\d{2}-\d{2}$/.test(data);
+  return new Date(civil ? data + 'T12:00:00' : data).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' });
 }
 
 export function dataCompleta(data) {
@@ -16,9 +17,17 @@ export function mesAtualISO() {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
 }
 
-export function hojeISO() {
-  const d = new Date();
+export function hojeISO(d = new Date()) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+export function lerValor(valor) {
+  const texto = String(valor).trim().replace(/^([+-]?)\s*R\$\s*/i, '$1');
+  if (/^[+-]?(?:\d+|\d{1,3}(?:\.\d{3})+),\d{1,2}$/.test(texto)) {
+    return Number(texto.replace(/\./g, '').replace(',', '.'));
+  }
+  if (/^[+-]?\d{1,3}(?:\.\d{3})+$/.test(texto)) return Number(texto.replace(/\./g, ''));
+  return /^[+-]?\d+(?:\.\d{1,2})?$/.test(texto) ? Number(texto) : NaN;
 }
 
 export function nomeMes(mesISO) {

@@ -7,34 +7,36 @@ import ImportarExtrato from '../components/ImportarExtrato.jsx';
 import Icone, { ICONE_CATEGORIA } from '../components/Icones.jsx';
 
 export default function Transacoes() {
+  const [params, setParams] = useSearchParams();
   const [transacoes, setTransacoes] = useState(null);
   const [categorias, setCategorias] = useState([]);
   const [mes, setMes] = useState(mesAtualISO());
   const [tipo, setTipo] = useState('');
-  const [categoria, setCategoria] = useState('');
+  const [categoria, setCategoria] = useState(params.get('categoria') || '');
   const [busca, setBusca] = useState('');
   const [editando, setEditando] = useState(null); // null | 'nova' | objeto transação
   const [erro, setErro] = useState('');
   const [aviso, setAviso] = useState('');
-  const [params, setParams] = useSearchParams();
-  const [importando, setImportando] = useState(params.get('importar') === '1');
+  const [importando, setImportando] = useState(false);
+  const [versao, setVersao] = useState(0);
 
-  const carregar = useCallback(() => {
+  const carregar = useCallback(() => setVersao((v) => v + 1), []);
+
+  useEffect(() => {
+    const controller = new AbortController();
     const params = new URLSearchParams();
     if (mes) params.set('mes', mes);
     if (tipo) params.set('tipo', tipo);
     if (categoria) params.set('categoria', categoria);
     if (busca) params.set('busca', busca);
-    api
-      .get('/transactions?' + params.toString())
-      .then((d) => setTransacoes(d.transacoes))
-      .catch((e) => setErro(e.message));
-  }, [mes, tipo, categoria, busca]);
-
-  useEffect(() => {
-    const t = setTimeout(carregar, busca ? 300 : 0);
-    return () => clearTimeout(t);
-  }, [carregar, busca]);
+    const t = setTimeout(() => {
+      setErro('');
+      api.get('/transactions?' + params.toString(), { signal: controller.signal })
+        .then((d) => setTransacoes(d.transacoes))
+        .catch((e) => { if (e.name !== 'AbortError') setErro(e.message); });
+    }, busca ? 300 : 0);
+    return () => { clearTimeout(t); controller.abort(); };
+  }, [mes, tipo, categoria, busca, versao]);
 
   useEffect(() => {
     api.get('/transactions/categorias').then((d) => setCategorias(d.categorias)).catch(() => {});
@@ -53,17 +55,13 @@ export default function Transacoes() {
   async function exportar() {
     setErro('');
     try {
-      const resposta = await fetch('/api/transactions/exportar', {
-        headers: { Authorization: `Bearer ${localStorage.getItem('sf_token')}` },
-      });
-      if (!resposta.ok) throw new Error('Não foi possível exportar o extrato.');
-      const blob = await resposta.blob();
+      const blob = await api.baixar('/transactions/exportar');
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
       a.download = 'smart-finance-extrato.csv';
       a.click();
-      URL.revokeObjectURL(url);
+      setTimeout(() => URL.revokeObjectURL(url), 0);
     } catch (e) {
       setErro(e.message);
     }
@@ -71,7 +69,11 @@ export default function Transacoes() {
 
   function fecharImportacao() {
     setImportando(false);
-    if (params.get('importar')) setParams({}, { replace: true });
+    if (params.has('importar')) {
+      const atual = new URLSearchParams(params);
+      atual.delete('importar');
+      setParams(atual, { replace: true });
+    }
   }
 
   const totalReceitas = (transacoes || []).filter((t) => t.tipo === 'receita').reduce((a, t) => a + t.valor, 0);
@@ -115,7 +117,7 @@ export default function Transacoes() {
       {erro && <div className="erro-msg" style={{ marginTop: 16 }}>{erro}</div>}
       {aviso && <div className="aviso-msg" style={{ marginTop: 16 }}>{aviso}</div>}
 
-      <div className="bgrid" style={{ gridTemplateColumns: 'repeat(3, 1fr)', marginTop: 16 }}>
+      <div className="bgrid trans-totais" style={{ marginTop: 16 }}>
         <div className="card bcard"><div className="blab">Receitas no período</div><div className="bval em">{moeda(totalReceitas)}</div></div>
         <div className="card bcard"><div className="blab">Despesas no período</div><div className="bval neg">{moeda(totalDespesas)}</div></div>
         <div className="card bcard"><div className="blab">Saldo do período</div><div className={'bval ' + (totalReceitas - totalDespesas >= 0 ? '' : 'neg')}>{moeda(totalReceitas - totalDespesas)}</div></div>
@@ -123,7 +125,8 @@ export default function Transacoes() {
 
       <div className="card pad" style={{ marginTop: 14 }}>
         {!transacoes ? (
-          <div className="centro-pagina" style={{ minHeight: 160 }}><span className="girando" /></div>
+          erro ? <button className="btn btn-fantasma" onClick={carregar}>Tentar novamente</button>
+            : <div className="centro-pagina" style={{ minHeight: 160 }}><span className="girando" /></div>
         ) : transacoes.length === 0 ? (
           <div className="vazio">
             <div className="vazio-ic"><Icone nome="recibo" tam={34} /></div>
@@ -137,7 +140,7 @@ export default function Transacoes() {
                 <div className="tname">{t.descricao}</div>
                 <div className="tcat">
                   {t.categoria} · {dataCompleta(t.data)}
-                  {t.recorrente && (
+                  {(t.recorrente || t.origemRecorrente) && (
                     <span className="selo-recorrente" title="Repetida automaticamente todo mês">
                       <Icone nome="repetir" tam={10} /> Mensal
                     </span>
@@ -164,12 +167,12 @@ export default function Transacoes() {
         />
       )}
 
-      {importando && (
+      {(importando || params.get('importar') === '1') && (
         <ImportarExtrato
           aoFechar={fecharImportacao}
           aoImportar={(qtd) => {
             fecharImportacao();
-            setAviso(`${qtd} transações importadas com sucesso. A IA já considera esses dados nas análises.`);
+            setAviso(qtd === 1 ? 'Uma transação importada com sucesso.' : `${qtd} transações importadas com sucesso.`);
             setTimeout(() => setAviso(''), 6000);
             carregar();
           }}
