@@ -1,4 +1,4 @@
-import 'dotenv/config';
+import './config/env.js';
 import express from 'express';
 import cors from 'cors';
 import { connectDB } from './config/db.js';
@@ -14,10 +14,20 @@ const app = express();
 
 const origens = process.env.CLIENT_URL
   ? process.env.CLIENT_URL.split(',').map(s => s.trim())
-  : ['http://localhost:5173'];
+  : ['http://localhost:5173', 'http://127.0.0.1:5173'];
 
 app.use(cors({ origin: origens }));
-app.use(express.json());
+app.use(express.json({ limit: '1mb' }));
+
+app.use('/api', async (req, res, next) => {
+  try {
+    await connectDB();
+    next();
+  } catch (err) {
+    console.error('Falha na conexão com o MongoDB:', err.message);
+    res.status(503).json({ erro: 'Banco de dados indisponível. Verifique se o MongoDB está em execução.' });
+  }
+});
 
 app.get('/api/health', (req, res) => res.json({ ok: true, servico: 'Smart Finance API' }));
 
@@ -30,11 +40,15 @@ app.use('/api/ai', aiRoutes);
 app.use('/api/perfil', perfilRoutes);
 
 app.use((err, req, res, next) => {
+  if (res.headersSent) return next(err);
+  if (err.entradaInvalida) return res.status(400).json({ erro: err.message });
+  if (err.code === 11000) return res.status(409).json({ erro: 'Já existe um registro com esses dados.' });
+  if (['ValidationError', 'CastError'].includes(err.name)) {
+    return res.status(400).json({ erro: err.message });
+  }
   console.error(err);
-  res.status(err.status || 500).json({ erro: err.message || 'Erro interno do servidor' });
+  const mensagens = { 400: 'Dados inválidos na requisição.', 413: 'Arquivo grande demais para importar.' };
+  res.status(err.status || 500).json({ erro: mensagens[err.status] || 'Erro interno do servidor.' });
 });
-
-// Garante conexão com o banco ao iniciar (em serverless, a conexão é cacheada)
-connectDB();
 
 export default app;
